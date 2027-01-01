@@ -11,6 +11,7 @@ YKS'ye hazırlanan öğrencilerin soru çözümü, konu ilerlemesi, deneme ve ö
 
 ## 📑 İçindekiler
 
+- [Ekran Görüntüleri](#-ekran-görüntüleri)
 - [Özellikler](#-özellikler)
 - [Teknolojiler](#-teknolojiler)
 - [Mimari](#-mimari)
@@ -18,6 +19,20 @@ YKS'ye hazırlanan öğrencilerin soru çözümü, konu ilerlemesi, deneme ve ö
 - [Kurulum](#-kurulum)
 - [Sayfalar](#-sayfalar)
 - [Yol Haritası](#-yol-haritası)
+
+## 📸 Ekran Görüntüleri
+
+### Yönetici Paneli
+
+![Yönetici paneli](Screenshots/admin.png)
+
+### Öğretmen Paneli
+
+![Öğretmen paneli](Screenshots/%C3%B6gretmen.png)
+
+### Öğrenci Paneli
+
+![Öğrenci paneli](Screenshots/%C3%B6grenci.png)
 
 ## ✨ Özellikler
 
@@ -153,7 +168,6 @@ dotnet run
 
 ## 🗺 Yol Haritası
 
-- [ ] Ekran görüntüleri
 - [ ] Örnek veri
 - [ ] Birim testleri
 - [ ] CSP'nin engelleme moduna alınması
