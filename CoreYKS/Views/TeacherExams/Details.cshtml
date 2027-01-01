@@ -1,0 +1,81 @@
+@using CoreYKS.Infrastructure
+@using EntityLayer
+@model CoreYKS.Models.TeacherExamDetailsViewModel
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = Model.Name;
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+}
+
+<a asp-action="Index" class="inline-flex items-center gap-1 mb-3 min-h-[44px] text-on-surface-variant hover:text-primary font-label-md text-label-md transition-colors">
+    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>Denemelere dön
+</a>
+<h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight">@Model.Name</h1>
+<div class="mt-1 mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 font-body-sm text-body-sm text-on-surface-variant">
+    <span>@Model.Date.ToString("d MMMM yyyy", tr)</span>
+    <span class="px-2 py-0.5 rounded-full bg-secondary-container/50 text-on-secondary-container font-label-sm text-label-sm">@Model.ExamType</span>
+    <span>Doğru × @Model.CorrectCoefficient.ToString("0.###", tr), yanlış × @Model.WrongCoefficient.ToString("0.###", tr)</span>
+    @if (Model.AverageNet.HasValue)
+    {
+        <span>Ortalama net: <strong class="text-on-surface">@Model.AverageNet.Value.ToString("0.00", tr)</strong></span>
+    }
+</div>
+
+@if (!Model.Rows.Any())
+{
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm p-10 text-center font-body-md text-body-md text-on-surface-variant">Eşleşmiş aktif öğrencin yok.</div>
+}
+else
+{
+    <ul class="flex flex-col gap-3">
+        @foreach (var r in Model.Rows)
+        {
+            var att = Labels.Attendance(r.Status);
+            <li class="bg-surface-container-lowest rounded-xl shadow-sm p-4 sm:p-5">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <a asp-controller="Teacher" asp-action="Student" asp-route-id="@r.StudentId" class="font-label-lg text-label-lg text-on-surface hover:text-primary">@r.StudentName</a>
+                        <div class="mt-1"><span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-label-sm text-label-sm @att.Css"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">@att.Icon</span>@att.Text</span></div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <div class="font-label-sm text-label-sm text-on-surface-variant">Toplam net</div>
+                        <div class="text-[22px] leading-none font-bold text-on-surface">@(r.Net.HasValue ? r.Net.Value.ToString("0.00", tr) : "—")</div>
+                    </div>
+                </div>
+                @if (r.Sections.Any(s => s.Entered))
+                {
+                    <div class="mt-3 overflow-x-auto">
+                        <table class="w-full text-left font-body-sm text-body-sm">
+                            <thead class="text-on-surface-variant">
+                                <tr><th class="py-1.5 pr-3 font-label-md text-label-md">Ders</th><th class="py-1.5 px-2 text-center">D</th><th class="py-1.5 px-2 text-center">Y</th><th class="py-1.5 px-2 text-center">B</th><th class="py-1.5 pl-2 text-right">Net</th></tr>
+                            </thead>
+                            <tbody class="divide-y divide-surface-container">
+                                @foreach (var s in r.Sections)
+                                {
+                                    <tr>
+                                        <td class="py-1.5 pr-3 text-on-surface">@s.Name</td>
+                                        @if (s.Entered)
+                                        {
+                                            <td class="py-1.5 px-2 text-center">@s.Correct</td>
+                                            <td class="py-1.5 px-2 text-center">@s.Wrong</td>
+                                            <td class="py-1.5 px-2 text-center">@s.Blank</td>
+                                            <td class="py-1.5 pl-2 text-right font-label-md text-label-md text-on-surface">@s.Net!.Value.ToString("0.00", tr)</td>
+                                        }
+                                        else
+                                        {
+                                            <td colspan="4" class="py-1.5 px-2 text-center text-on-surface-variant">girilmedi</td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <p class="mt-2 font-body-sm text-body-sm text-on-surface-variant">Sonuç girilmedi.</p>
+                }
+            </li>
+        }
+    </ul>
+}

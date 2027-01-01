@@ -1,0 +1,30 @@
+@model CoreYKS.Models.NetChartModel
+@{
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var pts = Model.Points;
+    const double W = 340, H = 180, padL = 20, padR = 20, padT = 28, padB = 44;
+    double min = pts.Min(p => (double)p.Net), max = pts.Max(p => (double)p.Net);
+    var span = max - min;
+    if (span < 0.0001) { min -= 1; max += 1; span = 2; }
+    double X(int i) => pts.Count == 1 ? W / 2 : padL + i * (W - padL - padR) / (pts.Count - 1);
+    double Y(decimal net) => padT + (max - (double)net) / span * (H - padT - padB);
+    string F(double v) => v.ToString("0.#", inv);
+    var line = string.Join(" ", pts.Select((p, i) => F(X(i)) + "," + F(Y(p.Net))));
+    var summary = string.Join("; ", pts.Select(p => p.Name + " " + p.Net.ToString("0.00", tr)));
+}
+<svg viewBox="0 0 @F(W) @F(H)" class="w-full h-auto" role="img" aria-label="Son @pts.Count deneme neti: @summary">
+    <line x1="@F(padL)" y1="@F(H - padB + 8)" x2="@F(W - padR)" y2="@F(H - padB + 8)" stroke="currentColor" class="text-outline-variant" stroke-width="1" />
+    @if (pts.Count > 1)
+    {
+        <polyline points="@line" fill="none" stroke="currentColor" class="text-primary" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+    }
+    @for (var i = 0; i < pts.Count; i++)
+    {
+        var p = pts[i];
+        var last = i == pts.Count - 1;
+        <circle cx="@F(X(i))" cy="@F(Y(p.Net))" r="@F(last ? 6.0 : 4.5)" fill="currentColor" class="@(last ? "text-primary" : "text-primary-container")" />
+        @Html.Raw($"<text x=\"{F(X(i))}\" y=\"{F(Y(p.Net) - 12)}\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"{(last ? 700 : 500)}\" fill=\"currentColor\" class=\"text-on-surface\">{System.Net.WebUtility.HtmlEncode(p.Net.ToString("0.0", tr))}</text>")
+        @Html.Raw($"<text x=\"{F(X(i))}\" y=\"{F(H - padB + 26)}\" text-anchor=\"middle\" font-size=\"11\" fill=\"currentColor\" class=\"text-on-surface-variant\">{System.Net.WebUtility.HtmlEncode(p.Date.ToString("d MMM", tr))}</text>")
+    }
+</svg>

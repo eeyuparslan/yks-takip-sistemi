@@ -1,0 +1,52 @@
+@model CoreYKS.Models.SelectRoleViewModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Rol seçimi";
+    ViewData["Wide"] = true;
+
+    (string Icon, string Desc) Info(string role) => role switch
+    {
+        "Student" => ("school", "Soru girişi, konu takibi ve ödevlerin."),
+        "Teacher" => ("groups", "Öğrencilerin gelişimi, deneme ve ödev takibi."),
+        "Admin" => ("admin_panel_settings", "Kullanıcı, eşleştirme, ders ve konu yönetimi."),
+        _ => ("person", "")
+    };
+}
+
+<div class="flex flex-col items-center text-center mb-8">
+    <span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant px-2.5 py-0.5 rounded-full bg-surface-container font-semibold mb-3">Birden fazla rolün var</span>
+    <h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight mb-2">Hoş geldin, @Model.FullName</h1>
+    <p class="font-body-md text-body-md text-on-surface-variant max-w-xl">Hesabına tanımlı birden fazla rol var. Devam etmek istediğin çalışma alanını seç.</p>
+</div>
+
+<form asp-action="SelectRole" method="post">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 w-full">
+        @foreach (var option in Model.Options)
+        {
+            var info = Info(option.Key);
+            var isAdmin = option.Key == "Admin";
+            <button type="submit" name="role" value="@option.Key"
+                    class="group relative flex flex-col justify-between text-left bg-surface-container-lowest rounded-xl p-space-lg shadow-sm hover:shadow-md transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-primary overflow-hidden min-h-[11rem]">
+                <div class="absolute top-0 left-0 right-0 h-1 @(isAdmin ? "bg-primary" : "bg-transparent group-hover:bg-primary-container") transition-colors"></div>
+                <div>
+                    <div class="w-12 h-12 rounded-xl flex items-center justify-center mb-4 transition-transform group-hover:scale-105 @(isAdmin ? "bg-primary text-on-primary" : "bg-secondary-container/40 text-primary-container")">
+                        <span class="material-symbols-outlined text-[26px]" aria-hidden="true">@info.Icon</span>
+                    </div>
+                    <h2 class="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary transition-colors mb-1">@option.Value</h2>
+                    <p class="font-body-sm text-body-sm text-on-surface-variant">@info.Desc</p>
+                </div>
+                <div class="pt-4 flex items-center justify-between text-primary font-label-lg text-label-lg">
+                    <span>Panele geç</span>
+                    <span class="material-symbols-outlined text-[20px] transition-transform group-hover:translate-x-1" aria-hidden="true">arrow_forward</span>
+                </div>
+            </button>
+        }
+    </div>
+</form>
+
+<form asp-action="Logout" method="post" class="mt-8 flex justify-center">
+    <button type="submit" class="inline-flex items-center gap-2 px-4 min-h-[44px] rounded-xl font-label-md text-label-md text-on-surface-variant hover:text-error hover:bg-error-container/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+        <span>Çıkış yap ve farklı hesapla giriş yap</span>
+    </button>
+</form>

@@ -1,0 +1,288 @@
+@using CoreYKS.Infrastructure
+@model CoreYKS.Models.EntryFormViewModel
+@{
+    Layout = "_AppLayout";
+    var isEdit = Model.Id.HasValue;
+    ViewData["Title"] = isEdit ? "Girişi düzenle" : "Soru Girişi";
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var today = Clock.Today;
+    var fieldClass = "w-full h-12 px-4 bg-surface-container-low focus:bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-xl outline-none transition-all focus:shadow-[0_0_0_3px_rgba(0,92,85,0.18)]";
+    var numClass = "w-full h-14 px-2 bg-surface-container-low focus:bg-surface-container-lowest text-on-surface text-2xl font-bold text-center rounded-xl outline-none transition-all focus:shadow-[0_0_0_3px_rgba(0,92,85,0.18)]";
+    var smallNumClass = "w-full h-12 px-2 bg-surface-container-lowest text-on-surface text-xl font-bold text-center rounded-xl outline-none focus:shadow-[0_0_0_3px_rgba(0,92,85,0.18)]";
+    var labelClass = "font-label-md text-label-md text-on-surface-variant font-medium";
+    var hasDetails = Model.Correct.HasValue || Model.Wrong.HasValue || Model.Blank.HasValue
+                     || Model.DurationMinutes.HasValue || !string.IsNullOrWhiteSpace(Model.Note) || !string.IsNullOrWhiteSpace(Model.MistakeReason);
+}
+
+<h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight mb-1">@ViewData["Title"]</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mb-5">Çözdüğün soru sayısını kaydet. Doğru, yanlış ve boş sayısı isteğe bağlıdır.</p>
+
+@if (!Model.TopicGroups.Any())
+{
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm p-8 text-center">
+        <span class="material-symbols-outlined text-[40px] text-outline" aria-hidden="true">account_tree</span>
+        <p class="font-headline-sm text-headline-sm text-on-surface mt-2">Henüz konu eklenmemiş</p>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Öğretmeninle veya yöneticinle görüş.</p>
+    </div>
+}
+else
+{
+    <div class="max-w-2xl">
+        <partial name="_AuthErrors" />
+
+        <form asp-action="@(isEdit ? "EditEntry" : "Entry")" method="post" id="entryForm"
+              class="bg-surface-container-lowest rounded-xl shadow-sm p-5 sm:p-6 flex flex-col gap-5">
+            <input type="hidden" name="Id" value="@Model.Id" />
+
+            @* Önce ders seçilir, konu listesi yalnızca o dersin konularıyla dolar (JS yoksa tüm konular dersine göre gruplu görünür) *@
+            <div class="flex flex-col gap-1.5">
+                <label for="CourseSelect" class="@labelClass">Ders</label>
+                <select id="CourseSelect" required class="@fieldClass">
+                    <option value="">Ders seç</option>
+                    @foreach (var block in CourseGrouping.Group(Model.TopicGroups.Select((g, i) => (G: g, Index: i)).ToList(), x => x.G.ExamType, x => x.G.GroupName, x => x.G.Label))
+                    {
+                        <optgroup label="@block.Label">
+                            @foreach (var x in block.Items)
+                            {
+                                <option value="@x.Index">@x.G.ShortLabel</option>
+                            }
+                        </optgroup>
+                    }
+                </select>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <label for="TopicId" class="@labelClass">Konu</label>
+                <select name="TopicId" id="TopicId" required class="@fieldClass">
+                    <option value="">Konu seç</option>
+                    @for (var gi = 0; gi < Model.TopicGroups.Count; gi++)
+                    {
+                        <optgroup label="@Model.TopicGroups[gi].Label">
+                            @foreach (var t in Model.TopicGroups[gi].Topics)
+                            {
+                                <option value="@t.Id" data-course="@gi" selected="@(Model.TopicId == t.Id)">@t.Name</option>
+                            }
+                        </optgroup>
+                    }
+                </select>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <label for="TotalQuestions" class="@labelClass">Soru sayısı</label>
+                <input asp-for="TotalQuestions" type="number" inputmode="numeric" min="1" max="500" required autocomplete="off" class="@numClass" />
+            </div>
+
+            <div class="flex flex-col gap-1.5 sm:max-w-[220px]">
+                <label for="EntryDate" class="@labelClass">Tarih</label>
+                <input type="date" name="EntryDate" id="EntryDate" required
+                       value="@Model.EntryDate.ToString("yyyy-MM-dd", inv)" max="@today.ToString("yyyy-MM-dd", inv)" class="@fieldClass" />
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <label for="Source" class="@labelClass">Kitap / kaynak</label>
+                <input asp-for="Source" list="sourceList" maxlength="150" autocomplete="off" placeholder="Örn. Hız ve Renk TYT Matematik soru bankası" class="@fieldClass" />
+                <datalist id="sourceList">
+                    @foreach (var src in Model.KnownSources)
+                    {
+                        <option value="@src"></option>
+                    }
+                </datalist>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">Soruları hangi kitaptan veya testten çözdüğünü yaz; daha önce yazdıkların listede çıkar.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div class="flex flex-col gap-1.5">
+                    <label for="PageInfo" class="@labelClass">Sayfa / test no</label>
+                    <input asp-for="PageInfo" maxlength="100" autocomplete="off" placeholder="Örn. s. 45-48 veya Test 3" class="@fieldClass" />
+                </div>
+                <div class="flex flex-col gap-1.5">
+                    <label for="Difficulty" class="@labelClass">Sorular nasıldı?</label>
+                    <select asp-for="Difficulty" class="@fieldClass">
+                        <option value="">Belirtme</option>
+                        <option value="1" selected="@(Model.Difficulty == 1)">Kolay</option>
+                        <option value="2" selected="@(Model.Difficulty == 2)">Orta</option>
+                        <option value="3" selected="@(Model.Difficulty == 3)">Zor</option>
+                    </select>
+                </div>
+            </div>
+
+            <details open="@hasDetails" class="rounded-xl bg-surface-container-low">
+                <summary class="px-4 min-h-[48px] flex items-center gap-2 cursor-pointer font-label-md text-label-md text-on-surface-variant list-none">
+                    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">tune</span>Doğru / yanlış / boş ve diğer ayrıntılar
+                </summary>
+                <div class="px-4 pb-4 flex flex-col gap-4">
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="flex flex-col gap-1.5">
+                            <label for="Correct" class="@labelClass inline-flex items-center gap-1"><span class="material-symbols-outlined text-[16px] text-green-700" aria-hidden="true">check_circle</span>Doğru</label>
+                            <input asp-for="Correct" type="number" inputmode="numeric" min="0" max="500" autocomplete="off" class="@smallNumClass" />
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label for="Wrong" class="@labelClass inline-flex items-center gap-1"><span class="material-symbols-outlined text-[16px] text-red-700" aria-hidden="true">cancel</span>Yanlış</label>
+                            <input asp-for="Wrong" type="number" inputmode="numeric" min="0" max="500" autocomplete="off" class="@smallNumClass" />
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label for="Blank" class="@labelClass inline-flex items-center gap-1"><span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">remove_circle</span>Boş</label>
+                            <input asp-for="Blank" type="number" inputmode="numeric" min="0" max="500" autocomplete="off" class="@smallNumClass" />
+                        </div>
+                    </div>
+                    <p id="sumStatus" aria-live="polite" class="min-h-[24px] font-body-sm text-body-sm"></p>
+
+                    <div class="flex flex-col gap-1.5">
+                        <label for="MistakeReason" class="@labelClass">Yanlışların ana nedeni</label>
+                        <select asp-for="MistakeReason" class="@fieldClass bg-surface-container-lowest">
+                            <option value="">Belirtme</option>
+                            @foreach (var reason in Labels.MistakeReasons)
+                            {
+                                <option value="@reason" selected="@(Model.MistakeReason == reason)">@reason</option>
+                            }
+                        </select>
+                        <p class="font-body-sm text-body-sm text-on-surface-variant">Yalnızca yanlışın varsa kaydedilir. Hatalarının nedenini görmek tekrar planını kolaylaştırır.</p>
+                    </div>
+
+                    <div class="flex flex-col gap-1.5 sm:max-w-[220px]">
+                        <label for="DurationMinutes" class="@labelClass">Süre (dakika)</label>
+                        <input asp-for="DurationMinutes" type="number" inputmode="numeric" min="1" max="600" class="@fieldClass bg-surface-container-lowest" />
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                        <label for="Note" class="@labelClass">Not</label>
+                        <textarea asp-for="Note" rows="2" maxlength="500" class="w-full px-4 py-3 bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-xl outline-none focus:shadow-[0_0_0_3px_rgba(0,92,85,0.18)]"></textarea>
+                    </div>
+                </div>
+            </details>
+
+            <div class="flex flex-col-reverse sm:flex-row gap-3">
+                @if (isEdit)
+                {
+                    <a asp-action="Entry" class="h-14 px-6 inline-flex items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container font-label-lg text-label-lg transition-colors">Vazgeç</a>
+                }
+                <button type="submit" class="h-14 px-8 sm:flex-1 bg-primary hover:bg-on-primary-fixed-variant text-on-primary font-label-lg text-label-lg rounded-xl inline-flex items-center justify-center gap-2 shadow-sm transition-colors">
+                    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">check</span><span>@(isEdit ? "Güncelle" : "Kaydet")</span>
+                </button>
+            </div>
+        </form>
+
+        <section class="mt-8" aria-labelledby="recentTitle">
+            <h2 id="recentTitle" class="font-headline-sm text-headline-sm text-on-surface mb-1">Son girişlerin</h2>
+            <p class="font-body-sm text-body-sm text-on-surface-variant mb-3">Girişleri kaydettikten sonra @Model.EditHours saat boyunca düzenleyebilir veya silebilirsin.</p>
+            @if (!Model.Recent.Any())
+            {
+                <div class="bg-surface-container-lowest rounded-xl shadow-sm p-6 text-center font-body-md text-body-md text-on-surface-variant">Henüz giriş yapmadın.</div>
+            }
+            else
+            {
+                <ul class="bg-surface-container-lowest rounded-xl shadow-sm divide-y divide-surface-container">
+                    @foreach (var r in Model.Recent)
+                    {
+                        <li class="p-4 flex items-start gap-3">
+                            <div class="flex-1 min-w-0">
+                                <div class="font-label-lg text-label-lg text-on-surface">@r.TopicName</div>
+                                <div class="font-body-sm text-body-sm text-on-surface-variant">
+                                    @(r.Date == today ? "Bugün" : r.Date.ToString("d MMM", tr)) · @r.CourseName@(string.IsNullOrEmpty(r.Source) ? "" : " · " + r.Source)
+                                </div>
+                                <div class="mt-1.5 flex flex-wrap gap-1.5 font-label-sm text-label-sm">
+                                    <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">@r.Total soru</span>
+                                    @if (r.HasDetail)
+                                    {
+                                        <span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-green-100 text-green-800"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>@r.Correct</span>
+                                        <span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-red-100 text-red-800"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">cancel</span>@r.Wrong</span>
+                                        <span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">remove_circle</span>@r.Blank</span>
+                                    }
+                                </div>
+                            </div>
+                            @if (r.CanEdit)
+                            {
+                                <div class="flex items-center shrink-0">
+                                    <a asp-action="EditEntry" asp-route-id="@r.Id" class="w-11 h-11 inline-flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors" aria-label="Girişi düzenle" title="Düzenle">
+                                        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">edit</span>
+                                    </a>
+                                    <form asp-action="DeleteEntry" asp-route-id="@r.Id" method="post" data-confirm="Bu giriş silinsin mi?">
+                                        <button type="submit" class="w-11 h-11 inline-flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-error transition-colors" aria-label="Girişi sil" title="Sil">
+                                            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
+                                        </button>
+                                    </form>
+                                </div>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
+}
+
+@section Scripts {
+    <script nonce="@Context.Items["CspNonce"]">
+        // Ders → konu: konu listesi seçilen dersin konularıyla sınırlanır
+        (function () {
+            var course = document.getElementById('CourseSelect');
+            var topic = document.getElementById('TopicId');
+            if (!course || !topic) return;
+
+            var all = Array.prototype.map.call(topic.querySelectorAll('option[data-course]'), function (o) {
+                return { v: o.value, t: o.textContent, c: o.getAttribute('data-course'), s: o.selected };
+            });
+
+            function fill(selected) {
+                topic.innerHTML = '';
+                var ph = document.createElement('option');
+                ph.value = '';
+                ph.textContent = course.value === '' ? 'Önce ders seç' : 'Konu seç';
+                topic.appendChild(ph);
+                if (course.value !== '') {
+                    all.filter(function (x) { return x.c === course.value; }).forEach(function (x) {
+                        var o = document.createElement('option');
+                        o.value = x.v; o.textContent = x.t;
+                        if (selected && selected === x.v) o.selected = true;
+                        topic.appendChild(o);
+                    });
+                }
+                topic.disabled = course.value === '';
+            }
+
+            var pre = all.filter(function (x) { return x.s; })[0];
+            if (pre) course.value = pre.c;
+            fill(pre ? pre.v : null);
+            course.addEventListener('change', function () { fill(null); });
+        })();
+    </script>
+    <script nonce="@Context.Items["CspNonce"]">
+        (function () {
+            var total = document.getElementById('TotalQuestions');
+            if (!total) return;
+            var c = document.getElementById('Correct'),
+                w = document.getElementById('Wrong'),
+                b = document.getElementById('Blank'),
+                st = document.getElementById('sumStatus');
+            var blankTouched = b.value !== '';
+
+            function num(el) { var n = parseInt(el.value, 10); return isNaN(n) ? 0 : n; }
+            function has(el) { return el.value !== ''; }
+
+            function update() {
+                var anyDetail = has(c) || has(w) || has(b);
+                // Doğru veya yanlış yazılınca boş otomatik hesaplanır
+                if (!blankTouched) {
+                    b.value = (total.value !== '' && (has(c) || has(w))) ? Math.max(0, num(total) - num(c) - num(w)) : '';
+                    anyDetail = has(c) || has(w) || has(b);
+                }
+                if (total.value === '' || !anyDetail) { st.textContent = ''; return; }
+                var t = num(total), sum = num(c) + num(w) + num(b);
+                if (sum === t) {
+                    st.className = 'min-h-[24px] font-body-sm text-body-sm text-green-800';
+                    st.textContent = '✓ Tutuyor: doğru + yanlış + boş = ' + t;
+                } else if (sum > t) {
+                    st.className = 'min-h-[24px] font-body-sm text-body-sm text-red-800';
+                    st.textContent = '! Doğru + yanlış + boş (' + sum + ') soru sayısından (' + t + ') fazla.';
+                } else {
+                    st.className = 'min-h-[24px] font-body-sm text-body-sm text-amber-900';
+                    st.textContent = '! Doğru + yanlış + boş (' + sum + ') soru sayısından (' + t + ') az.';
+                }
+            }
+
+            [total, c, w].forEach(function (el) { el.addEventListener('input', update); });
+            b.addEventListener('input', function () { blankTouched = true; update(); });
+            update();
+        })();
+    </script>
+}

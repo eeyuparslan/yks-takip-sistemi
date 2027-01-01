@@ -1,0 +1,80 @@
+@using CoreYKS.Infrastructure
+@using EntityLayer
+@model CoreYKS.Models.StudentTopicsViewModel
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Konu Takibi";
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    var pct = Model.Total == 0 ? 0 : Model.Completed * 100 / Model.Total;
+    var returnBase = Url.Action("Topics", "Student", new { course = Model.SelectedCourseId });
+}
+
+<h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight mb-1">Konu Takibi</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mb-5">Konuların durumunu işaretle. Bu işaret, konuyu kesin öğrendiğin anlamına gelmez; takibini kolaylaştırır.</p>
+
+@if (!Model.Courses.Any())
+{
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm p-8 text-center">
+        <span class="material-symbols-outlined text-[40px] text-outline" aria-hidden="true">account_tree</span>
+        <p class="font-headline-sm text-headline-sm text-on-surface mt-2">Henüz konu eklenmemiş</p>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Öğretmeninle veya yöneticinle görüş.</p>
+    </div>
+}
+else
+{
+    <section class="bg-surface-container-lowest rounded-xl shadow-sm p-5 mb-5" aria-label="Genel ilerleme">
+        <div class="flex items-center justify-between mb-2">
+            <span class="font-label-lg text-label-lg text-on-surface">Genel ilerleme</span>
+            <span class="font-label-lg text-label-lg text-on-surface">@Model.Completed / @Model.Total konu tamamlandı</span>
+        </div>
+        <div class="h-2.5 rounded-full bg-surface-container overflow-hidden" role="progressbar" aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100" aria-label="Tamamlanan konu oranı">
+            <div class="h-2.5 rounded-full bg-primary" style="width:@(pct)%"></div>
+        </div>
+        <p class="mt-2 font-body-sm text-body-sm text-on-surface-variant">@Model.InProgress konu çalışılıyor</p>
+    </section>
+
+    @* Önce ders seçilir (sınav → grup → ders), sonra yalnızca seçilen dersin konuları görünür *@
+    <partial name="_CoursePicker" model="@(new CoreYKS.Models.CoursePickerModel
+    {
+        Action = "Topics", Controller = "Student", ParamName = "course", SelectedId = Model.SelectedCourseId,
+        Items = Model.Courses.Select(g => new CoreYKS.Models.CoursePickerItem { Id = g.CourseId, Name = g.Label, ExamType = g.ExamType, GroupName = g.GroupName, Hint = g.Topics.Count(x => x.Status == TopicProgress.Completed) + "/" + g.Topics.Count + " tamamlandı" }).ToList()
+    })" />
+
+    @if (Model.Selected is not { } course)
+    {
+        <div class="bg-surface-container-lowest rounded-xl shadow-sm p-8 text-center">
+            <span class="material-symbols-outlined text-[40px] text-outline" aria-hidden="true">touch_app</span>
+            <p class="font-headline-sm text-headline-sm text-on-surface mt-2">Bir ders seç</p>
+            <p class="font-body-md text-body-md text-on-surface-variant mt-1">Konuları görmek için yukarıdan dersini seç.</p>
+        </div>
+    }
+    else
+    {
+        <p class="mb-2 font-label-md text-label-md text-on-surface-variant">@course.GroupLabel</p>
+        <section class="bg-surface-container-lowest rounded-xl shadow-sm" aria-label="@course.Label">
+                    <h2 class="px-4 pt-4 pb-2 font-headline-sm text-headline-sm text-on-surface">@course.ShortLabel</h2>
+                    <ul class="divide-y divide-surface-container">
+                        @foreach (var t in course.Topics)
+                        {
+                            <li id="topic-@t.TopicId" class="px-4 py-3 flex flex-col gap-2 scroll-mt-20">
+                                <div class="flex items-start gap-3">
+                                    <a asp-action="Topic" asp-route-id="@t.TopicId" class="flex-1 min-w-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                                        <div class="font-label-lg text-label-lg text-on-surface">@t.Name</div>
+                                        <div class="font-body-sm text-body-sm text-on-surface-variant">
+                                            @(t.Solved > 0 ? t.Solved + " soru" + (t.SuccessRate.HasValue ? " · %" + t.SuccessRate + " doğru" : "") : "Henüz soru çözülmedi")@(t.LastStudiedAt.HasValue ? " · Son çalışma: " + t.LastStudiedAt.Value.ToString("d MMM", tr) : "")
+                                        </div>
+                                    </a>
+                                    <a asp-action="Entry" asp-route-topicId="@t.TopicId"
+                                       class="w-11 h-11 inline-flex items-center justify-center rounded-lg text-primary hover:bg-surface-container transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                       aria-label="@t.Name için soru gir" title="Soru gir">
+                                        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">edit_note</span>
+                                    </a>
+                                </div>
+                                <partial name="_TopicVerifyBadge" model="@(new CoreYKS.Models.VerifyBadgeModel { Status = t.Status, Verified = t.Verified, ForTeacher = false, TopicId = t.TopicId })" />
+                                <partial name="_TopicStatusControl" model="@(new CoreYKS.Models.StatusControlModel { Controller = "Student", Action = "SetStatus", TopicId = t.TopicId, Status = t.Status, ReturnUrl = returnBase + "#topic-" + t.TopicId })" />
+                            </li>
+                        }
+                    </ul>
+                </section>
+    }
+}

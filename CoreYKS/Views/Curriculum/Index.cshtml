@@ -1,0 +1,106 @@
+@model CoreYKS.Models.CurriculumViewModel
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Konu Listesi";
+    var fieldClass = "w-full h-11 px-3 bg-surface-container-low focus:bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-xl outline-none transition-all focus:shadow-[0_0_0_3px_rgba(0,92,85,0.18)]";
+    var iconBtn = "w-10 h-10 inline-flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+}
+
+<div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-5">
+    <div>
+        <h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight">Konu Listesi</h1>
+        <p class="font-body-md text-body-md text-on-surface-variant">Derslere göre konular. Öğrenciler bu listeden konu durumlarını işaretler.</p>
+    </div>
+    @if (Model.SelectedCourseId is int selectedId)
+    {
+        <a asp-action="CreateTopic" asp-route-courseId="@selectedId"
+           class="h-11 px-5 bg-primary hover:bg-on-primary-fixed-variant text-on-primary font-label-lg text-label-lg rounded-xl inline-flex items-center justify-center gap-2 shadow-sm transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+            <span>Konu ekle</span>
+        </a>
+    }
+</div>
+
+<div class="mb-4 flex flex-col sm:flex-row gap-2">
+    <form asp-action="SeedYks" method="post" data-confirm="TYT/AYT matematik ve geometri konuları eksik olanlar eklenerek yüklensin mi? Mevcut konulara dokunulmaz.">
+        <input type="hidden" name="all" value="false" />
+        <button type="submit" class="h-11 w-full sm:w-auto px-4 inline-flex items-center justify-center gap-2 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant font-label-md text-label-md transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">playlist_add</span>Matematik ve geometri konularını ekle
+        </button>
+    </form>
+    <form asp-action="SeedYks" method="post" data-confirm="Tüm YKS derslerinin (Türkçe, Fen, Sosyal, edebiyat vb.) konuları eksik olanlar eklenerek yüklensin mi? Mevcut konulara dokunulmaz.">
+        <input type="hidden" name="all" value="true" />
+        <button type="submit" class="h-11 w-full sm:w-auto px-4 inline-flex items-center justify-center gap-2 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant font-label-md text-label-md transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">playlist_add</span>Tüm YKS derslerini ekle
+        </button>
+    </form>
+</div>
+
+@if (!Model.Courses.Any())
+{
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm p-10 text-center">
+        <span class="material-symbols-outlined text-[40px] text-outline" aria-hidden="true">menu_book</span>
+        <p class="font-headline-sm text-headline-sm text-on-surface mt-2">Önce bir ders tanımla</p>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Konular derslerin altında toplanır.</p>
+        <a asp-controller="Courses" asp-action="Create" class="inline-block mt-3 text-primary font-label-lg text-label-lg hover:underline">Ders ekle</a>
+    </div>
+}
+else
+{
+    <partial name="_CoursePicker" model="@(new CoreYKS.Models.CoursePickerModel
+    {
+        Action = "Index", Controller = "Curriculum", ParamName = "courseId", SelectedId = Model.SelectedCourseId,
+        Items = Model.Courses.Select(c => new CoreYKS.Models.CoursePickerItem { Id = c.Id, Name = c.Name, ExamType = c.ExamType, GroupName = c.GroupName, Hint = c.TopicCount + " konu" }).ToList()
+    })" />
+
+    <form method="get" asp-action="Index" class="bg-surface-container-lowest rounded-xl shadow-sm p-4 mb-5 flex gap-2 max-w-xl">
+        <input type="hidden" name="courseId" value="@Model.SelectedCourseId" />
+        <div class="relative flex items-center flex-1">
+            <span class="material-symbols-outlined absolute left-3 text-outline text-[20px] pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" name="search" value="@Model.Search" aria-label="Konu ara" placeholder="Konu ara" class="@fieldClass pl-10" />
+        </div>
+        <button type="submit" class="h-11 px-5 bg-secondary-container/50 hover:bg-secondary-container text-on-secondary-container font-label-lg text-label-lg rounded-xl transition-colors">Ara</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Search))
+        {
+            <a asp-action="Index" asp-route-courseId="@Model.SelectedCourseId" aria-label="Aramayı temizle" title="Aramayı temizle" class="w-11 h-11 inline-flex items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container transition-colors">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">filter_alt_off</span>
+            </a>
+        }
+    </form>
+
+    @if (!Model.Topics.Any())
+    {
+        <div class="bg-surface-container-lowest rounded-xl shadow-sm p-10 text-center">
+            <span class="material-symbols-outlined text-[40px] text-outline" aria-hidden="true">account_tree</span>
+            @if (!string.IsNullOrWhiteSpace(Model.Search))
+            {
+                <p class="font-headline-sm text-headline-sm text-on-surface mt-2">Aramaya uyan konu yok</p>
+            }
+            else
+            {
+                <p class="font-headline-sm text-headline-sm text-on-surface mt-2">@Model.SelectedCourseName için henüz konu yok</p>
+                <a asp-action="CreateTopic" asp-route-courseId="@Model.SelectedCourseId" class="inline-block mt-3 text-primary font-label-lg text-label-lg hover:underline">İlk konuyu ekle</a>
+            }
+        </div>
+    }
+    else
+    {
+        <ul class="bg-surface-container-lowest rounded-xl shadow-sm divide-y divide-surface-container">
+            @foreach (var t in Model.Topics)
+            {
+                <li class="px-4 py-2 flex items-center gap-3">
+                    <span class="w-8 h-8 rounded-lg bg-surface-container text-on-surface-variant flex items-center justify-center font-label-md text-label-md shrink-0" aria-hidden="true">@t.SortOrder</span>
+                    <span class="flex-1 min-w-0 font-label-lg text-label-lg text-on-surface">@t.Name</span>
+                    <a asp-action="EditTopic" asp-route-id="@t.Id" class="@iconBtn" title="Konuyu düzenle" aria-label="@t.Name konusunu düzenle">
+                        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">edit</span>
+                    </a>
+                    <form asp-action="DeleteTopic" asp-route-id="@t.Id" method="post" data-confirm="Konu silinsin mi? Bu işlem geri alınamaz.">
+                        <button type="submit" class="@iconBtn hover:text-error" title="Konuyu sil" aria-label="@t.Name konusunu sil">
+                            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
+                        </button>
+                    </form>
+                </li>
+            }
+        </ul>
+    }
+}

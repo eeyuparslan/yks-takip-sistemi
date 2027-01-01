@@ -1,0 +1,74 @@
+@model CoreYKS.Models.ReportsIndexViewModel
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Raporlar";
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    var card = "bg-surface-container-lowest rounded-xl shadow-sm p-4";
+    var cardLabel = "font-label-md text-label-md text-on-surface-variant mb-2";
+    var cardValue = "text-[24px] leading-none font-bold text-on-surface";
+}
+
+<div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-5">
+    <div>
+        <h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight">Raporlar</h1>
+        <p class="font-body-md text-body-md text-on-surface-variant">Kurum genelinin özeti.</p>
+    </div>
+    <div class="flex flex-col sm:flex-row gap-2">
+        <a asp-action="ExportStudents"
+           class="h-11 px-5 bg-primary hover:bg-on-primary-fixed-variant text-on-primary font-label-lg text-label-lg rounded-xl inline-flex items-center justify-center gap-2 shadow-sm transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">download</span>Öğrenci raporunu indir (CSV)
+        </a>
+        <a asp-action="Audit"
+           class="h-11 px-5 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant font-label-lg text-label-lg inline-flex items-center justify-center gap-2 transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">fact_check</span>Denetim kaydı
+        </a>
+    </div>
+</div>
+
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+    <div class="@card"><div class="@cardLabel">Aktif öğrenci</div><div class="@cardValue">@Model.ActiveStudents</div></div>
+    <div class="@card"><div class="@cardLabel">Aktif öğretmen</div><div class="@cardValue">@Model.ActiveTeachers</div></div>
+    <div class="@card"><div class="@cardLabel">Son 7 gün soru</div><div class="@cardValue">@Model.Last7Questions.ToString("N0", tr)</div></div>
+    <div class="@card"><div class="@cardLabel">Son 30 gün soru</div><div class="@cardValue">@Model.Last30Questions.ToString("N0", tr)</div></div>
+    <div class="@card"><div class="@cardLabel">@Model.InactiveDays+ gündür giriş yok</div><div class="@cardValue">@Model.InactiveStudents</div></div>
+    <div class="@card"><div class="@cardLabel">Ödev teslim oranı</div><div class="@cardValue">@(Model.HomeworkRate.HasValue ? "%" + Model.HomeworkRate : "—")</div></div>
+    <div class="@card"><div class="@cardLabel">Tanımlı deneme</div><div class="@cardValue">@Model.ExamCount</div></div>
+    <div class="@card"><div class="@cardLabel">Öğretmeni olmayan öğrenci</div><div class="@cardValue">@Model.UnpairedStudents</div></div>
+</div>
+
+<h2 class="font-headline-sm text-headline-sm text-on-surface mb-3">Öğretmen bazında</h2>
+@if (!Model.Teachers.Any())
+{
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm p-8 text-center font-body-md text-body-md text-on-surface-variant">Aktif öğretmen yok.</div>
+}
+else
+{
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-x-auto">
+        <table class="w-full text-left">
+            <caption class="sr-only">Öğretmen bazında öğrenci ve iş yükü özeti</caption>
+            <thead>
+                <tr class="font-label-md text-label-md text-on-surface-variant">
+                    <th scope="col" class="px-4 py-3">Öğretmen</th>
+                    <th scope="col" class="px-4 py-3">Öğrenci</th>
+                    <th scope="col" class="px-4 py-3">Son 7 gün soru</th>
+                    <th scope="col" class="px-4 py-3">Hareketsiz</th>
+                    <th scope="col" class="px-4 py-3">İncelenecek ödev</th>
+                    <th scope="col" class="px-4 py-3">Onay bekleyen konu</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-surface-container font-body-md text-body-md text-on-surface">
+                @foreach (var t in Model.Teachers)
+                {
+                    <tr>
+                        <th scope="row" class="px-4 py-3 font-label-lg text-label-lg">@t.TeacherName</th>
+                        <td class="px-4 py-3">@t.Students</td>
+                        <td class="px-4 py-3">@t.Last7Questions.ToString("N0", tr)</td>
+                        <td class="px-4 py-3">@t.Inactive</td>
+                        <td class="px-4 py-3">@t.PendingReview</td>
+                        <td class="px-4 py-3">@t.PendingVerification</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

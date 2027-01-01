@@ -1,0 +1,151 @@
+@using CoreYKS.Infrastructure
+@using EntityLayer
+@using Microsoft.EntityFrameworkCore
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
+@inject DataAccessLayer.ApplicationDbContext Db
+@{
+    var kurum = Config["Kurum:Ad"] ?? "Öğrenci Takip Sistemi";
+    var controller = (string?)ViewContext.RouteData.Values["controller"] ?? "";
+    var action = (string?)ViewContext.RouteData.Values["action"] ?? "";
+    // Bildirimler sayfası tüm rollerde ortak; menüyü kullanıcının rolüne göre seç
+    var navKey = (controller.Equals("Notifications", StringComparison.OrdinalIgnoreCase)
+                  || controller.Equals("Announcements", StringComparison.OrdinalIgnoreCase)
+                  || controller.Equals("Home", StringComparison.OrdinalIgnoreCase))
+        ? (User.IsInRole(Roles.Admin) ? "Admin" : User.IsInRole(Roles.Teacher) ? "Teacher" : "Student")
+        : controller;
+    var items = NavMenu.For(navKey);
+    var portal = NavMenu.PortalName(navKey);
+    var module = NavMenu.ModuleName(navKey);
+    var me = Context.Items["CurrentUser"] as ApplicationUser;
+    var displayName = me?.FullName ?? User.Identity?.Name ?? "";
+    var unread = me is null ? 0 : await Db.Notifications.CountAsync(n => n.UserId == me.Id && !n.IsRead);
+
+    bool IsActive(NavItem item) =>
+        item.Controller.Equals(controller, StringComparison.OrdinalIgnoreCase)
+        && (item.Action.Equals(action, StringComparison.OrdinalIgnoreCase)
+            || (item.AlsoActive?.Contains(action, StringComparer.OrdinalIgnoreCase) ?? false));
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · @kurum</title>
+    <link rel="icon" type="image/svg+xml" href="~/img/logo.svg" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="bg-background font-body-md text-body-md text-on-surface antialiased">
+
+<header class="fixed top-0 left-0 right-0 h-16 z-40 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+    <div class="w-full h-16 px-margin md:px-margin-tablet lg:px-margin-desktop flex items-center justify-between gap-space-md">
+        <div class="flex items-center gap-space-md min-w-0">
+            <button id="menu-toggle" aria-label="Menüyü aç" aria-controls="app-sidebar" aria-expanded="false" type="button"
+                    class="lg:hidden flex items-center justify-center w-11 h-11 rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors">
+                <span class="material-symbols-outlined">menu</span>
+            </button>
+            <a asp-controller="Account" asp-action="Login" class="flex items-center gap-space-sm min-w-0">
+                <img alt="" class="h-8 w-auto object-contain" src="~/img/logo.svg" />
+                <span class="hidden sm:inline-block font-headline-sm text-headline-sm text-on-surface tracking-tight truncate">@kurum</span>
+            </a>
+        </div>
+        <div class="flex items-center gap-space-sm">
+            <div class="hidden sm:flex flex-col text-right">
+                <span class="font-label-lg text-label-lg text-on-surface">@displayName</span>
+                <span class="font-label-sm text-label-sm text-on-surface-variant">@portal</span>
+            </div>
+            <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0" aria-hidden="true">
+                <span class="material-symbols-outlined text-on-primary text-[18px]">person</span>
+            </div>
+            <a asp-controller="Notifications" asp-action="Index" aria-label="@(unread > 0 ? "Bildirimler, " + unread + " okunmamış" : "Bildirimler")" title="Bildirimler"
+               style="position:relative"
+               class="w-11 h-11 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">notifications</span>
+                @if (unread > 0)
+                {
+                    <span class="bg-primary text-on-primary rounded-full font-bold flex items-center justify-center" style="position:absolute;top:4px;right:2px;min-width:18px;height:18px;padding:0 4px;font-size:11px;line-height:1">@(unread > 9 ? "9+" : unread.ToString())</span>
+                }
+            </a>
+            <a asp-controller="Account" asp-action="ChangePassword" aria-label="Şifre değiştir" title="Şifre değiştir"
+               class="w-11 h-11 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <span class="material-symbols-outlined text-[22px]">key</span>
+            </a>
+            <form asp-controller="Account" asp-action="Logout" method="post">
+                <button type="submit" aria-label="Çıkış yap" title="Çıkış yap"
+                        class="w-11 h-11 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    <span class="material-symbols-outlined text-[22px]">logout</span>
+                </button>
+            </form>
+        </div>
+    </div>
+</header>
+
+<aside id="app-sidebar" class="hidden lg:flex fixed left-0 top-16 bottom-0 w-72 bg-surface-container-lowest flex-col shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-30 overflow-y-auto">
+    <div class="p-space-lg flex flex-col gap-space-lg">
+        <div class="flex flex-col gap-space-xs">
+            <span class="px-space-md font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">@module</span>
+            <nav class="flex flex-col gap-space-xs" aria-label="Ana menü">
+                @foreach (var item in items)
+                {
+                    var active = IsActive(item);
+                    <a asp-controller="@item.Controller" asp-action="@item.Action" aria-current="@(active ? "page" : null)"
+                       class="flex items-center gap-space-md px-space-md py-space-sm rounded-xl font-label-lg text-label-lg transition-all @(active ? "bg-primary-container text-on-primary shadow-[0_1px_3px_rgba(15,23,42,0.04)]" : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface")">
+                        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">@item.Icon</span>
+                        <span>@item.Text</span>
+                    </a>
+                }
+            </nav>
+        </div>
+    </div>
+</aside>
+<div id="sidebar-backdrop" class="hidden fixed inset-0 top-16 bg-black/30 z-20 lg:hidden"></div>
+
+<div class="lg:pl-72 flex flex-col min-h-screen">
+    <main class="flex-1 pt-16 pb-20 lg:pb-space-xl bg-background">
+        <div class="max-w-[1100px] mx-auto px-margin md:px-margin-tablet lg:px-margin-desktop py-space-lg">
+            @if (TempData["Success"] is string successMessage)
+            {
+                <div class="mb-space-md flex items-start gap-space-sm p-space-md rounded-xl bg-secondary-fixed/40 text-on-secondary-fixed-variant" role="status">
+                    <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true">check_circle</span>
+                    <p class="font-body-md text-body-md">@successMessage</p>
+                </div>
+            }
+            @if (TempData["Error"] is string errorMessage)
+            {
+                <div class="mb-space-md flex items-start gap-space-sm p-space-md rounded-xl bg-error-container text-on-error-container" role="alert">
+                    <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true">error</span>
+                    <p class="font-body-md text-body-md">@errorMessage</p>
+                </div>
+            }
+            @RenderBody()
+        </div>
+    </main>
+</div>
+
+@if (items.Count > 1)
+{
+    <nav class="lg:hidden fixed bottom-0 left-0 right-0 h-16 bg-surface-container-lowest/95 backdrop-blur-xl shadow-[0_-2px_10px_rgba(0,0,0,0.05)] z-40 flex items-center justify-around px-space-sm" aria-label="Alt menü">
+        @{ var barItems = items.Count > 5 ? items.Take(4).ToList() : items.ToList(); }
+        @foreach (var item in barItems)
+        {
+            var active = IsActive(item);
+            <a asp-controller="@item.Controller" asp-action="@item.Action" aria-current="@(active ? "page" : null)"
+               class="flex-1 min-h-[48px] flex flex-col items-center justify-center gap-0.5 transition-colors py-1 @(active ? "text-primary font-bold" : "text-on-surface-variant hover:text-on-surface")">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">@item.Icon</span>
+                <span class="font-label-sm text-label-sm">@(item.Short ?? item.Text)</span>
+            </a>
+        }
+        @if (items.Count > 5)
+        {
+            <a asp-controller="Home" asp-action="Menu"
+               class="flex-1 min-h-[48px] flex flex-col items-center justify-center gap-0.5 transition-colors py-1 text-on-surface-variant hover:text-on-surface">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">menu</span>
+                <span class="font-label-sm text-label-sm">Diğer</span>
+            </a>
+        }
+    </nav>
+}
+
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

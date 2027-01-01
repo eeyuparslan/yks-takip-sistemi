@@ -1,0 +1,118 @@
+@model CoreYKS.Models.ExamEntryViewModel
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Deneme sonucu gir";
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var smallNum = "w-full h-12 px-2 bg-surface-container-low focus:bg-surface-container-lowest text-on-surface text-xl font-bold text-center rounded-xl outline-none transition-all focus:shadow-[0_0_0_3px_rgba(0,92,85,0.18)]";
+    var labelClass = "font-label-md text-label-md text-on-surface-variant font-medium";
+}
+
+<a asp-action="Details" asp-route-id="@Model.ExamId" class="inline-flex items-center gap-1 mb-3 min-h-[44px] text-on-surface-variant hover:text-primary font-label-md text-label-md transition-colors">
+    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>Katılım listesine dön
+</a>
+<h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight">@Model.ExamName</h1>
+<p class="mt-1 font-body-md text-body-md text-on-surface-variant">Öğrenci: <span class="font-semibold text-on-surface">@Model.StudentName</span></p>
+<div class="mt-1 mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 font-body-sm text-body-sm text-on-surface-variant">
+    <span>@Model.ExamDate.ToString("d MMMM yyyy", tr)</span>
+    <span class="px-2 py-0.5 rounded-full bg-secondary-container/50 text-on-secondary-container font-label-sm text-label-sm">@Model.ExamType</span>
+</div>
+
+<div class="max-w-2xl">
+    <div class="mb-4 flex items-start gap-3 p-3.5 rounded-xl bg-secondary-container/30 text-on-secondary-container">
+        <span class="material-symbols-outlined text-[20px] text-primary shrink-0 mt-0.5" aria-hidden="true">calculate</span>
+        <p class="font-body-sm text-body-sm leading-relaxed">Net, bu denemenin katsayılarıyla hesaplanır: doğru × @Model.CorrectCoefficient.ToString("0.###", tr), yanlış × @Model.WrongCoefficient.ToString("0.###", tr). Girilmeyen bölümler hesaba katılmaz; boş bırakılan bölümün eski sonucu silinir.</p>
+    </div>
+
+    <partial name="_AuthErrors" />
+
+    <form asp-controller="Exams" asp-action="Result" method="post" id="examEntry"
+          data-cc="@Model.CorrectCoefficient.ToString("0.####", inv)" data-wc="@Model.WrongCoefficient.ToString("0.####", inv)"
+          class="flex flex-col gap-4">
+        <input type="hidden" name="ExamId" value="@Model.ExamId" />
+        <input type="hidden" name="StudentId" value="@Model.StudentId" />
+
+        @for (var i = 0; i < Model.Sections.Count; i++)
+        {
+            var s = Model.Sections[i];
+            <section class="section-card bg-surface-container-lowest rounded-xl shadow-sm p-4 sm:p-5" data-count="@s.QuestionCount" aria-label="@s.Name">
+                <input type="hidden" name="Sections[@i].SectionId" value="@s.SectionId" />
+                <div class="flex items-center justify-between gap-3 mb-3">
+                    <h2 class="font-headline-sm text-headline-sm text-on-surface">@s.Name</h2>
+                    <div class="flex items-center gap-2">
+                        @if (s.QuestionCount.HasValue)
+                        {
+                            <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">@s.QuestionCount soru</span>
+                        }
+                        <span class="px-2.5 py-1 rounded-full bg-secondary-container/50 text-on-secondary-container font-label-md text-label-md">Net: <span class="row-net">–</span></span>
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="flex flex-col gap-1.5">
+                        <label class="@labelClass inline-flex items-center gap-1"><span class="material-symbols-outlined text-[16px] text-green-700" aria-hidden="true">check_circle</span>Doğru</label>
+                        <input name="Sections[@i].Correct" value="@s.Correct" data-role="c" type="number" inputmode="numeric" min="0" max="500" autocomplete="off" class="@smallNum" />
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                        <label class="@labelClass inline-flex items-center gap-1"><span class="material-symbols-outlined text-[16px] text-red-700" aria-hidden="true">cancel</span>Yanlış</label>
+                        <input name="Sections[@i].Wrong" value="@s.Wrong" data-role="w" type="number" inputmode="numeric" min="0" max="500" autocomplete="off" class="@smallNum" />
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                        <label class="@labelClass inline-flex items-center gap-1"><span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">remove_circle</span>Boş</label>
+                        <input name="Sections[@i].Blank" value="@s.Blank" data-role="b" type="number" inputmode="numeric" min="0" max="500" autocomplete="off" class="@smallNum" />
+                    </div>
+                </div>
+            </section>
+        }
+
+        <div class="bg-surface-container-lowest rounded-xl shadow-sm p-4 sm:p-5 flex items-center justify-between">
+            <span class="font-label-lg text-label-lg text-on-surface">Toplam net</span>
+            <span id="totalNet" class="text-[28px] leading-none font-bold text-primary" aria-live="polite">0,00</span>
+        </div>
+
+        <button type="submit" class="h-14 px-8 bg-primary hover:bg-on-primary-fixed-variant text-on-primary font-label-lg text-label-lg rounded-xl inline-flex items-center justify-center gap-2 shadow-sm transition-colors">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">check</span>Sonucu kaydet
+        </button>
+    </form>
+</div>
+
+@section Scripts {
+    <script nonce="@Context.Items["CspNonce"]">
+        (function () {
+            var form = document.getElementById('examEntry');
+            if (!form) return;
+            var cc = parseFloat(form.getAttribute('data-cc')) || 0;
+            var wc = parseFloat(form.getAttribute('data-wc')) || 0;
+            var totalEl = document.getElementById('totalNet');
+
+            function fmt(v) { return v.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+            function num(el) { var n = parseInt(el.value, 10); return isNaN(n) ? 0 : n; }
+            function has(el) { return el.value !== ''; }
+
+            var cards = Array.prototype.slice.call(form.querySelectorAll('.section-card'));
+            cards.forEach(function (card) {
+                var c = card.querySelector('[data-role=c]'), w = card.querySelector('[data-role=w]'), b = card.querySelector('[data-role=b]');
+                var count = card.getAttribute('data-count') ? parseInt(card.getAttribute('data-count'), 10) : null;
+                var blankTouched = has(b);
+                card._calc = function () {
+                    // Soru sayısı biliniyorsa boş otomatik hesaplanır
+                    if (!blankTouched && count !== null) {
+                        b.value = (has(c) || has(w)) ? Math.max(0, count - num(c) - num(w)) : '';
+                    }
+                    var any = has(c) || has(w) || has(b);
+                    var net = any ? num(c) * cc - num(w) * wc : null;
+                    card.querySelector('.row-net').textContent = net === null ? '–' : fmt(net);
+                    return net || 0;
+                };
+                b.addEventListener('input', function () { blankTouched = true; update(); });
+                [c, w].forEach(function (el) { el.addEventListener('input', update); });
+            });
+
+            function update() {
+                var total = 0;
+                cards.forEach(function (card) { total += card._calc(); });
+                totalEl.textContent = fmt(total);
+            }
+            update();
+        })();
+    </script>
+}

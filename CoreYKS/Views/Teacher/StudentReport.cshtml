@@ -1,0 +1,101 @@
+@using EntityLayer
+@model CoreYKS.Models.StudentReportViewModel
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Öğrenci raporu";
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    var card = "rounded-xl bg-surface-container p-4";
+    var big = "text-[24px] leading-none font-bold text-on-surface";
+    var small = "font-label-md text-label-md text-on-surface-variant mt-1";
+}
+
+<style media="print">
+    header, aside, nav, .no-print { display: none !important; }
+    .lg\:pl-72 { padding-left: 0 !important; }
+    main { padding-top: 0 !important; }
+    section { break-inside: avoid; box-shadow: none !important; }
+</style>
+
+<div class="no-print flex items-center justify-between gap-3 mb-4">
+    <a asp-action="Student" asp-route-id="@Context.Request.RouteValues["id"]" class="font-label-md text-label-md text-primary hover:underline min-h-[44px] inline-flex items-center">Öğrenci sayfası</a>
+    <button type="button" data-print class="h-11 px-5 bg-primary hover:bg-on-primary-fixed-variant text-on-primary font-label-lg text-label-lg rounded-xl inline-flex items-center gap-2 shadow-sm transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">print</span>Yazdır
+    </button>
+</div>
+
+<div class="max-w-3xl flex flex-col gap-4">
+    <section class="bg-surface-container-lowest rounded-xl shadow-sm p-5 sm:p-6">
+        <h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight">@Model.FullName</h1>
+        <p class="font-body-md text-body-md text-on-surface-variant">@Model.UserName · Rapor tarihi: @Model.GeneratedAt.ToString("d MMMM yyyy", tr)</p>
+    </section>
+
+    <section class="bg-surface-container-lowest rounded-xl shadow-sm p-5 sm:p-6" aria-labelledby="qTitle">
+        <h2 id="qTitle" class="font-headline-sm text-headline-sm text-on-surface mb-3">Soru çözümü</h2>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="@card"><div class="@big">@Model.Last7Total.ToString("N0", tr)</div><div class="@small">Son 7 gün</div></div>
+            <div class="@card"><div class="@big">@Model.Last30Total.ToString("N0", tr)</div><div class="@small">Son 30 gün</div></div>
+            <div class="@card"><div class="@big">@Model.ActiveDays / 30</div><div class="@small">Çalışılan gün</div></div>
+            <div class="@card"><div class="@big">@(Model.CorrectRate.HasValue ? "%" + Model.CorrectRate : "—")</div><div class="@small">Doğru oranı</div></div>
+        </div>
+        @if (Model.WeeklyGoal.HasValue)
+        {
+            <p class="mt-3 font-body-md text-body-md text-on-surface-variant">Haftalık hedef: <strong>@Model.WeeklyGoal</strong> soru · Son 7 gün: <strong>@Model.Last7Total</strong>@(Model.Last7Total >= Model.WeeklyGoal ? " (hedefe ulaşıldı)" : "")</p>
+        }
+    </section>
+
+    <section class="bg-surface-container-lowest rounded-xl shadow-sm p-5 sm:p-6" aria-labelledby="tTitle">
+        <h2 id="tTitle" class="font-headline-sm text-headline-sm text-on-surface mb-3">Konu ilerlemesi</h2>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="@card"><div class="@big">@Model.TopicsCompleted / @Model.TopicsTotal</div><div class="@small">Tamamlanan</div></div>
+            <div class="@card"><div class="@big">@Model.TopicsVerified</div><div class="@small">Öğretmen onaylı</div></div>
+            <div class="@card"><div class="@big">@(Model.TopicsCompleted - Model.TopicsVerified)</div><div class="@small">Onay bekleyen</div></div>
+            <div class="@card"><div class="@big">@Model.TopicsInProgress</div><div class="@small">Çalışılıyor</div></div>
+        </div>
+    </section>
+
+    <section class="bg-surface-container-lowest rounded-xl shadow-sm p-5 sm:p-6" aria-labelledby="eTitle">
+        <h2 id="eTitle" class="font-headline-sm text-headline-sm text-on-surface mb-3">Denemeler</h2>
+        @if (!Model.Exams.Any())
+        {
+            <p class="font-body-md text-body-md text-on-surface-variant">Henüz deneme sonucu yok.</p>
+        }
+        else
+        {
+            <table class="w-full text-left">
+                <caption class="sr-only">Son deneme netleri</caption>
+                <thead><tr class="font-label-md text-label-md text-on-surface-variant"><th scope="col" class="py-2">Deneme</th><th scope="col" class="py-2">Tarih</th><th scope="col" class="py-2">Net</th></tr></thead>
+                <tbody class="divide-y divide-surface-container font-body-md text-body-md text-on-surface">
+                    @foreach (var e in Model.Exams)
+                    {
+                        <tr>
+                            <th scope="row" class="py-2 font-label-lg text-label-lg">@e.Name</th>
+                            <td class="py-2">@e.Date.ToString("d MMM yyyy", tr)</td>
+                            <td class="py-2 font-bold">@e.Net.ToString("0.##", tr)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            @if (Model.TargetNet.HasValue)
+            {
+                <p class="mt-3 font-body-md text-body-md text-on-surface-variant">Net hedefi: <strong>@Model.TargetNet.Value.ToString("0.##", tr)</strong> · Son deneme: <strong>@Model.Exams.Last().Net.ToString("0.##", tr)</strong></p>
+            }
+        }
+    </section>
+
+    <section class="bg-surface-container-lowest rounded-xl shadow-sm p-5 sm:p-6" aria-labelledby="hTitle">
+        <h2 id="hTitle" class="font-headline-sm text-headline-sm text-on-surface mb-3">Ödevler</h2>
+        @if (Model.HomeworkTotal == 0)
+        {
+            <p class="font-body-md text-body-md text-on-surface-variant">Bu öğretmenden verilmiş ödev yok.</p>
+        }
+        else
+        {
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div class="@card"><div class="@big">@Model.HomeworkApproved / @Model.HomeworkTotal</div><div class="@small">Onaylanan</div></div>
+                <div class="@card"><div class="@big">@Model.HomeworkOpen</div><div class="@small">Yapılacak</div></div>
+                <div class="@card"><div class="@big">@Model.HomeworkWaiting</div><div class="@small">İnceleme bekliyor</div></div>
+                <div class="@card"><div class="@big">@Model.HomeworkLate</div><div class="@small">Geç teslim</div></div>
+            </div>
+        }
+    </section>
+</div>

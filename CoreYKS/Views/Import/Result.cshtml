@@ -1,0 +1,67 @@
+@model CoreYKS.Models.ImportResultViewModel
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Aktarma sonucu";
+}
+
+<style media="print">
+    header, aside, nav, .no-print { display: none !important; }
+    .lg\:pl-72 { padding-left: 0 !important; }
+    main { padding-top: 0 !important; }
+</style>
+
+<h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight mb-1">Aktarma sonucu</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mb-4">
+    @Model.Created oluşturuldu · @Model.Skipped atlandı · @Model.Failed hatalı
+</p>
+
+@if (Model.Created > 0)
+{
+    <div class="mb-5 p-4 rounded-xl bg-amber-50 text-amber-900 border border-amber-200 flex items-start gap-3" role="status">
+        <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">key</span>
+        <p class="font-body-sm text-body-sm flex-1">Geçici şifreler yalnızca bu sayfada görünür ve bir daha gösterilmez. Yazdır ya da kopyalayıp öğrencilere ilet; sayfadan ayrılma.</p>
+        <button type="button" data-print class="no-print h-10 px-3 inline-flex items-center gap-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 font-label-md text-label-md transition-colors shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">print</span>Yazdır
+        </button>
+    </div>
+}
+
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-x-auto mb-5">
+    <table class="w-full text-left">
+        <caption class="sr-only">Aktarılan satırların sonucu</caption>
+        <thead>
+            <tr class="font-label-md text-label-md text-on-surface-variant">
+                <th scope="col" class="px-4 py-3">Satır</th>
+                <th scope="col" class="px-4 py-3">Ad soyad</th>
+                <th scope="col" class="px-4 py-3">Kullanıcı adı</th>
+                <th scope="col" class="px-4 py-3">Durum</th>
+                <th scope="col" class="px-4 py-3">Geçici şifre</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-surface-container font-body-md text-body-md text-on-surface">
+            @foreach (var r in Model.Rows)
+            {
+                var css = r.Status == "Oluşturuldu" ? "bg-green-100 text-green-800" : r.Status == "Atlandı" ? "bg-amber-100 text-amber-900" : "bg-red-100 text-red-800";
+                var icon = r.Status == "Oluşturuldu" ? "check_circle" : r.Status == "Atlandı" ? "schedule" : "cancel";
+                <tr>
+                    <td class="px-4 py-3">@r.Line</td>
+                    <td class="px-4 py-3">@r.FullName</td>
+                    <td class="px-4 py-3">@r.UserName</td>
+                    <td class="px-4 py-3">
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-label-sm text-label-sm @css"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">@icon</span>@r.Status</span>
+                        @if (!string.IsNullOrEmpty(r.Message))
+                        {
+                            <div class="font-body-sm text-body-sm text-on-surface-variant mt-1">@r.Message</div>
+                        }
+                    </td>
+                    <td class="px-4 py-3">@if (!string.IsNullOrEmpty(r.Password)) { <code class="font-bold tracking-wide">@r.Password</code> }</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<div class="no-print flex gap-3">
+    <a asp-action="Index" class="h-11 px-5 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant font-label-lg text-label-lg inline-flex items-center transition-colors">Yeni aktarma</a>
+    <a asp-controller="Admin" asp-action="Users" class="h-11 px-5 rounded-xl text-primary hover:bg-surface-container font-label-lg text-label-lg inline-flex items-center transition-colors">Kullanıcılar</a>
+</div>

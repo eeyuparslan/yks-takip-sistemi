@@ -1,0 +1,21 @@
+@using CoreYKS.Infrastructure
+@using EntityLayer
+@model CoreYKS.Models.StatusControlModel
+<form asp-controller="@Model.Controller" asp-action="@Model.Action" method="post" class="w-full sm:w-auto">
+    <input type="hidden" name="topicId" value="@Model.TopicId" />
+    @if (!string.IsNullOrEmpty(Model.StudentId))
+    {
+        <input type="hidden" name="studentId" value="@Model.StudentId" />
+    }
+    <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+    <div role="group" aria-label="Konu durumu" class="flex w-full sm:inline-flex rounded-xl bg-surface-container p-1 gap-1">
+        @foreach (var p in new[] { TopicProgress.NotStarted, TopicProgress.InProgress, TopicProgress.Completed })
+        {
+            var selected = Model.Status == p;
+            <button type="submit" name="status" value="@((int)p)" aria-pressed="@(selected ? "true" : "false")"
+                    class="flex-1 min-h-[48px] px-1 sm:px-3 py-1 inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-lg font-label-sm text-label-sm sm:font-label-md sm:text-label-md text-center leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary @(selected ? "bg-primary text-on-primary font-bold shadow-sm" : "text-on-surface-variant hover:bg-surface-container-high")">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">@(selected ? "check" : Labels.ProgressIcon(p))</span>@Labels.Progress(p)
+            </button>
+        }
+    </div>
+</form>

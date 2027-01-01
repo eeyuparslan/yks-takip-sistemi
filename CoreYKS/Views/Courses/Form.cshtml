@@ -1,0 +1,55 @@
+@model CoreYKS.Models.CourseFormViewModel
+@{
+    Layout = "_AppLayout";
+    var isEdit = Model.Id.HasValue;
+    ViewData["Title"] = isEdit ? "Dersi düzenle" : "Yeni ders";
+    var inputClass = "w-full h-12 px-4 bg-surface-container-low focus:bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-xl outline-none transition-all focus:shadow-[0_0_0_3px_rgba(0,92,85,0.18)]";
+}
+
+<a asp-action="Index" class="inline-flex items-center gap-1 mb-3 min-h-[44px] text-on-surface-variant hover:text-primary font-label-md text-label-md transition-colors">
+    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>Derslere dön
+</a>
+<h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight mb-5">@ViewData["Title"]</h1>
+
+<div class="max-w-2xl">
+    <partial name="_AuthErrors" />
+    <form asp-action="@(isEdit ? "Edit" : "Create")" method="post" class="bg-surface-container-lowest rounded-xl shadow-sm p-5 sm:p-8 flex flex-col gap-5">
+        <input type="hidden" asp-for="Id" />
+
+        <div class="flex flex-col gap-1.5">
+            <label asp-for="Name" class="font-label-md text-label-md text-on-surface-variant font-medium"></label>
+            <input asp-for="Name" required autocomplete="off" placeholder="Örn. Matematik" class="@inputClass" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="flex flex-col gap-1.5">
+                <label asp-for="ExamType" class="font-label-md text-label-md text-on-surface-variant font-medium"></label>
+                <select asp-for="ExamType" class="@inputClass">
+                    <option value="">Belirtilmedi (Diğer dersler)</option>
+                    @foreach (var e in CourseGrouping.ExamTypes)
+                    {
+                        <option value="@e" selected="@(Model.ExamType == e)">@e</option>
+                    }
+                </select>
+            </div>
+            <div class="flex flex-col gap-1.5">
+                <label asp-for="GroupName" class="font-label-md text-label-md text-on-surface-variant font-medium"></label>
+                <select asp-for="GroupName" class="@inputClass">
+                    <option value="">Belirtilmedi</option>
+                    @foreach (var g in CourseGrouping.Groups)
+                    {
+                        <option value="@g" selected="@(Model.GroupName == g)">@g</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <p class="-mt-2 font-body-sm text-body-sm text-on-surface-variant">Dersler listelerde sınav → grup → ders sırasıyla görünür (örn. TYT → Fen Bilimleri → Fizik). "TYT Fizik" gibi bilinen derslerde boş bırakırsan otomatik doldurulur.</p>
+
+        <div class="flex flex-col-reverse sm:flex-row gap-3 pt-1">
+            <a asp-action="Index" class="h-12 px-6 inline-flex items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container font-label-lg text-label-lg transition-colors">Vazgeç</a>
+            <button type="submit" class="h-12 px-8 sm:flex-1 bg-primary hover:bg-on-primary-fixed-variant text-on-primary font-label-lg text-label-lg rounded-xl inline-flex items-center justify-center gap-2 shadow-sm transition-colors">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check</span><span>Kaydet</span>
+            </button>
+        </div>
+    </form>
+</div>

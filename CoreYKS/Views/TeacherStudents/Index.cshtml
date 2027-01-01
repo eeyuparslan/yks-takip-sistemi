@@ -1,0 +1,121 @@
+@model CoreYKS.Models.PairingListViewModel
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Eşleştirme";
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    var fieldClass = "w-full h-11 px-3 bg-surface-container-low focus:bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-xl outline-none transition-all focus:shadow-[0_0_0_3px_rgba(0,92,85,0.18)]";
+    var addBtn = "h-10 px-3 inline-flex items-center justify-center gap-1.5 rounded-lg font-label-md text-label-md text-primary hover:bg-surface-container transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+    var stats = new (string Label, int Count)[]
+    {
+        ("Öğretmen", Model.TeacherCount), ("Öğrenci", Model.StudentCount), ("Eşleşme", Model.PairCount),
+    };
+}
+
+<div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-5">
+    <div>
+        <h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight">Öğretmen–Öğrenci Eşleştirme</h1>
+        <p class="font-body-md text-body-md text-on-surface-variant">Öğretmenler yalnızca kendileriyle eşleşen öğrencileri görür.</p>
+    </div>
+    <a asp-action="Create"
+       class="h-11 px-5 bg-primary hover:bg-on-primary-fixed-variant text-on-primary font-label-lg text-label-lg rounded-xl inline-flex items-center justify-center gap-2 shadow-sm transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+        <span>Eşleştirme ekle</span>
+    </a>
+</div>
+
+<div class="grid grid-cols-3 gap-3 mb-5">
+    @foreach (var s in stats)
+    {
+        <div class="bg-surface-container-lowest rounded-xl shadow-sm p-4">
+            <div class="font-label-md text-label-md text-on-surface-variant mb-2">@s.Label</div>
+            <div class="text-[26px] leading-none font-bold text-on-surface">@s.Count</div>
+        </div>
+    }
+</div>
+
+<form method="get" asp-action="Index" class="bg-surface-container-lowest rounded-xl shadow-sm p-4 mb-5 flex gap-2 max-w-xl">
+    <select name="teacherId" aria-label="Öğretmen" class="@fieldClass flex-1">
+        <option value="">Tüm öğretmenler</option>
+        @foreach (var t in Model.TeacherOptions)
+        {
+            <option value="@t.Value" selected="@(Model.TeacherId == t.Value)">@t.Text</option>
+        }
+    </select>
+    <button type="submit" class="h-11 px-5 bg-secondary-container/50 hover:bg-secondary-container text-on-secondary-container font-label-lg text-label-lg rounded-xl transition-colors">Filtrele</button>
+    @if (!string.IsNullOrEmpty(Model.TeacherId))
+    {
+        <a asp-action="Index" aria-label="Filtreyi temizle" title="Filtreyi temizle" class="w-11 h-11 inline-flex items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">filter_alt_off</span>
+        </a>
+    }
+</form>
+
+@if (Model.TeacherCount == 0)
+{
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm p-10 text-center">
+        <span class="material-symbols-outlined text-[40px] text-outline" aria-hidden="true">groups</span>
+        <p class="font-headline-sm text-headline-sm text-on-surface mt-2">Henüz öğretmen yok</p>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Önce Kullanıcılar sayfasından "Öğretmen" rolüyle bir kullanıcı ekle.</p>
+        <a asp-controller="Admin" asp-action="Create" class="inline-block mt-3 text-primary font-label-lg text-label-lg hover:underline">Kullanıcı ekle</a>
+    </div>
+}
+else
+{
+    <div class="flex flex-col gap-4">
+        @foreach (var g in Model.Groups)
+        {
+            <section class="bg-surface-container-lowest rounded-xl shadow-sm p-5" aria-label="@g.TeacherName">
+                <div class="flex items-center gap-3 mb-3">
+                    <div class="w-10 h-10 rounded-full bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center font-label-lg text-label-lg shrink-0" aria-hidden="true">@(g.TeacherName.Length > 0 ? g.TeacherName.Substring(0, 1).ToUpper(tr) : "?")</div>
+                    <div class="flex-1 min-w-0">
+                        <div class="font-label-lg text-label-lg text-on-surface truncate">@g.TeacherName</div>
+                        <div class="font-body-sm text-body-sm text-on-surface-variant">@g.StudentCount öğrenci@(g.IsActive ? "" : " · Pasif hesap")</div>
+                    </div>
+                    <a asp-action="Create" asp-route-teacherId="@g.TeacherId" class="@addBtn">
+                        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>Öğrenci ekle
+                    </a>
+                </div>
+
+                @if (!g.Students.Any())
+                {
+                    <p class="font-body-md text-body-md text-on-surface-variant">Henüz öğrenci eşleştirilmemiş.</p>
+                }
+                else
+                {
+                    <div class="flex flex-wrap gap-2">
+                        @foreach (var s in g.Students)
+                        {
+                            <form asp-action="Delete" asp-route-id="@s.PairId" method="post"
+                                  data-confirm="@s.StudentName öğrencisinin @g.TeacherName ile (@s.CourseName) eşleştirmesi kaldırılsın mı?">
+                                <span class="inline-flex items-center gap-1 h-10 pl-3 pr-1 rounded-full bg-secondary-container/50 text-on-secondary-container font-label-md text-label-md">
+                                    @s.StudentName@(s.IsActive ? "" : " (pasif)")<span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">@s.CourseName</span>
+                                    <button type="submit" aria-label="@s.StudentName eşleştirmesini kaldır" title="Eşleştirmeyi kaldır"
+                                            class="w-8 h-8 inline-flex items-center justify-center rounded-full hover:bg-error-container/60 hover:text-on-error-container transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                                        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+                                    </button>
+                                </span>
+                            </form>
+                        }
+                    </div>
+                }
+            </section>
+        }
+    </div>
+
+    @if (Model.Unassigned.Any())
+    {
+        <h2 class="font-headline-sm text-headline-sm text-on-surface mt-8 mb-3">Öğretmeni olmayan öğrenciler</h2>
+        <ul class="bg-surface-container-lowest rounded-xl shadow-sm divide-y divide-surface-container">
+            @foreach (var u in Model.Unassigned)
+            {
+                <li class="p-4 flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-surface-container text-on-surface-variant flex items-center justify-center font-label-lg text-label-lg shrink-0" aria-hidden="true">@(u.Name.Length > 0 ? u.Name.Substring(0, 1).ToUpper(tr) : "?")</div>
+                    <span class="flex-1 min-w-0 font-label-lg text-label-lg text-on-surface truncate">@u.Name</span>
+                    <a asp-action="Create" asp-route-studentId="@u.Id" class="@addBtn">
+                        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">swap_horiz</span>Eşleştir
+                    </a>
+                </li>
+            }
+        </ul>
+    }
+}

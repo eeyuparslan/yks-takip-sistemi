@@ -1,0 +1,94 @@
+@using CoreYKS.Infrastructure
+@using EntityLayer
+@model CoreYKS.Models.ExamDetailsViewModel
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = Model.Name;
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    var fieldClass = "h-11 w-full md:w-48 px-3 bg-surface-container-low text-on-surface font-body-md text-body-md rounded-xl outline-none focus:shadow-[0_0_0_3px_rgba(0,92,85,0.18)]";
+}
+
+<a asp-action="Index" class="inline-flex items-center gap-1 mb-3 min-h-[44px] text-on-surface-variant hover:text-primary font-label-md text-label-md transition-colors">
+    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>Denemelere dön
+</a>
+
+<div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-5">
+    <div>
+        <h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight">@Model.Name</h1>
+        <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-body-sm text-body-sm text-on-surface-variant">
+            <span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">event</span>@Model.Date.ToString("d MMMM yyyy", tr)</span>
+            <span class="px-2 py-0.5 rounded-full bg-secondary-container/50 text-on-secondary-container font-label-sm text-label-sm">@Model.ExamType</span>
+            <span>Doğru × @Model.CorrectCoefficient.ToString("0.###", tr), yanlış × @Model.WrongCoefficient.ToString("0.###", tr)</span>
+        </div>
+        <p class="mt-1 font-body-sm text-body-sm text-on-surface-variant">Bölümler: @string.Join(", ", Model.SectionNames)</p>
+    </div>
+    <a asp-action="Edit" asp-route-id="@Model.ExamId" class="h-11 px-4 inline-flex items-center justify-center gap-1.5 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant font-label-md text-label-md transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">edit</span>Denemeyi düzenle
+    </a>
+</div>
+
+<div class="mb-4 flex items-start gap-3 p-3.5 rounded-xl bg-secondary-container/30 text-on-secondary-container">
+    <span class="material-symbols-outlined text-[20px] text-primary shrink-0 mt-0.5" aria-hidden="true">info</span>
+    <p class="font-body-sm text-body-sm leading-relaxed">Sonuç girilmemesi, öğrencinin denemeye katılmadığı anlamına gelmez; katılım durumu burada ayrıca tutulur. Sonuçları öğrenci değil siz girersiniz; öğrenciler yalnızca görüntüler. Sonuç girilen ve durumu "Belirsiz" olan öğrenci "Katıldı" sayılır.</p>
+</div>
+
+@if (!Model.Rows.Any())
+{
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm p-10 text-center">
+        <span class="material-symbols-outlined text-[40px] text-outline" aria-hidden="true">school</span>
+        <p class="font-headline-sm text-headline-sm text-on-surface mt-2">Aktif öğrenci yok</p>
+    </div>
+}
+else
+{
+    <form asp-action="SaveAttendance" method="post">
+        <input type="hidden" name="examId" value="@Model.ExamId" />
+        <ul class="bg-surface-container-lowest rounded-xl shadow-sm divide-y divide-surface-container">
+            @foreach (var r in Model.Rows)
+            {
+                var missing = r.Status == AttendanceStatus.Attended && r.SectionsEntered < Model.SectionCount;
+                <li class="p-4 flex flex-col md:flex-row md:items-center gap-3">
+                    <div class="flex-1 min-w-0">
+                        <div class="font-label-lg text-label-lg text-on-surface">@r.StudentName</div>
+                        <div class="mt-1 flex flex-wrap items-center gap-1.5 font-label-sm text-label-sm">
+                            @if (r.SectionsEntered == 0)
+                            {
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">hourglass_empty</span>Sonuç girilmedi</span>
+                            }
+                            else if (missing)
+                            {
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">pending_actions</span>Sonucu eksik: @r.SectionsEntered / @Model.SectionCount ders</span>
+                                <span class="text-on-surface-variant">Net: @r.Net!.Value.ToString("0.00", tr)</span>
+                            }
+                            else
+                            {
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-100 text-green-800"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">task_alt</span>Sonuç girildi</span>
+                                <span class="text-on-surface-variant">Net: @r.Net!.Value.ToString("0.00", tr)</span>
+                            }
+                            @if (r.SectionsEntered > 0 && (r.Status == AttendanceStatus.NotAttended || r.Status == AttendanceStatus.Excused))
+                            {
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-100 text-red-800"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">warning</span>Sonuç girilmiş, durumu kontrol et</span>
+                            }
+                        </div>
+                    </div>
+                    <a asp-action="Result" asp-route-examId="@Model.ExamId" asp-route-studentId="@r.StudentId"
+                       class="h-11 px-4 inline-flex items-center justify-center gap-1.5 rounded-xl font-label-md text-label-md transition-colors @(r.SectionsEntered == 0 ? "bg-primary text-on-primary hover:bg-on-primary-fixed-variant" : "bg-secondary-container/50 text-on-secondary-container hover:bg-secondary-container")">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">@(r.SectionsEntered == 0 ? "add" : "edit")</span>@(r.SectionsEntered == 0 ? "Sonuç gir" : "Sonucu düzenle")
+                    </a>
+                    <select name="statuses[@r.StudentId]" aria-label="@r.StudentName katılım durumu" class="@fieldClass">
+                        @foreach (var s in new[] { AttendanceStatus.Attended, AttendanceStatus.NotAttended, AttendanceStatus.Excused, AttendanceStatus.Unknown })
+                        {
+                            <option value="@((int)s)" selected="@(r.Status == s)">@Labels.Attendance(s).Text</option>
+                        }
+                    </select>
+                </li>
+            }
+        </ul>
+
+        <div class="mt-5 flex justify-end">
+            <button type="submit" class="h-12 px-8 bg-primary hover:bg-on-primary-fixed-variant text-on-primary font-label-lg text-label-lg rounded-xl inline-flex items-center justify-center gap-2 shadow-sm transition-colors">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check</span>Katılım durumlarını kaydet
+            </button>
+        </div>
+    </form>
+}

@@ -1,0 +1,31 @@
+@using EntityLayer
+@model CoreYKS.Models.VerifyBadgeModel
+@* Yalnızca "tamamlandı" durumundaki konularda görünür *@
+@if (Model.Status == TopicProgress.Completed)
+{
+    <div class="flex flex-wrap items-center gap-2">
+        @if (Model.Verified)
+        {
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-green-100 text-green-800 font-label-sm text-label-sm">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">task_alt</span>Öğretmen onayladı
+            </span>
+        }
+        else
+        {
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-label-sm text-label-sm">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">schedule</span>Öğretmen onayı bekliyor
+            </span>
+            @if (Model.ForTeacher)
+            {
+                <form asp-controller="Teacher" asp-action="VerifyTopic" method="post">
+                    <input type="hidden" name="studentId" value="@Model.StudentId" />
+                    <input type="hidden" name="topicId" value="@Model.TopicId" />
+                    <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                    <button type="submit" class="min-h-[44px] px-4 inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary hover:bg-on-primary-fixed-variant text-on-primary font-label-md text-label-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check</span>Onayla
+                    </button>
+                </form>
+            }
+        }
+    </div>
+}

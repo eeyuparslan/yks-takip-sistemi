@@ -1,0 +1,71 @@
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
+@{
+    var kurum = Config["Kurum:Ad"] ?? "Öğrenci Takip Sistemi";
+    var altBaslik = Config["Kurum:AltBaslik"] ?? "YKS hazırlık ve özel ders takip portalı";
+    var destek = Config["Kurum:DestekTelefon"];
+    var tel = destek?.Replace(" ", "");
+    var wide = ViewData["Wide"] is true;
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · @kurum</title>
+    <link rel="icon" type="image/svg+xml" href="~/img/logo.svg" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="bg-background font-body-md text-body-md text-on-surface antialiased min-h-screen flex flex-col">
+    <main class="flex-1 flex items-center justify-center p-margin">
+        <div class="w-full @(wide ? "max-w-4xl" : "max-w-md")">
+            <div class="flex flex-col items-center text-center mb-space-lg">
+                <div class="w-14 h-14 rounded-xl bg-surface-container-lowest flex items-center justify-center p-2 mb-space-sm shadow-sm">
+                    <img alt="" class="w-10 h-10 object-contain" src="~/img/logo.svg" />
+                </div>
+                <h1 class="font-headline-md text-headline-md text-on-surface tracking-tight">@kurum</h1>
+                <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">@altBaslik</p>
+            </div>
+
+            <div class="relative">
+                @RenderBody()
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(destek))
+            {
+                <div class="mt-space-md flex items-center justify-center gap-1.5 text-on-surface-variant font-body-sm text-body-sm">
+                    <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">support_agent</span>
+                    <span>Destek hattı:</span>
+                    <a class="font-semibold text-on-surface hover:text-primary transition-colors" href="tel:@tel">@destek</a>
+                </div>
+            }
+        </div>
+    </main>
+
+    <footer class="w-full py-space-md text-center">
+        <p class="font-body-sm text-body-sm text-on-surface-variant">© @DateTime.Now.Year @kurum</p>
+    </footer>
+
+    <script nonce="@Context.Items["CspNonce"]">
+        // Şifre göster / gizle
+        document.querySelectorAll('[data-toggle-password]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var input = document.getElementById(btn.getAttribute('data-toggle-password'));
+                var show = input.type === 'password';
+                input.type = show ? 'text' : 'password';
+                btn.querySelector('.material-symbols-outlined').textContent = show ? 'visibility_off' : 'visibility';
+                btn.setAttribute('aria-label', show ? 'Şifreyi gizle' : 'Şifreyi göster');
+            });
+        });
+        // Gönderim sırasında buton durumu (çift tıklamayı önler)
+        document.querySelectorAll('form[data-loading-text]').forEach(function (form) {
+            form.addEventListener('submit', function () {
+                var btn = form.querySelector('button[type=submit]');
+                if (!btn || !form.checkValidity()) return;
+                btn.disabled = true;
+                btn.innerHTML = '<svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg><span class="ml-2">' + form.getAttribute('data-loading-text') + '</span>';
+            });
+        });
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

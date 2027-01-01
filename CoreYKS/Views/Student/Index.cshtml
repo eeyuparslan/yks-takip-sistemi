@@ -1,0 +1,223 @@
+@using CoreYKS.Infrastructure
+@model CoreYKS.Models.StudentHomeViewModel
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Ana Sayfa";
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    var firstName = Model.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
+    var maxBar = Math.Max(1, Model.Last7.Max(d => d.Total));
+    var barSummary = string.Join(", ", Model.Last7.Select(d => d.Label + " " + d.Total));
+    var now = Clock.Now;
+    var topicPct = Model.TopicsTotal == 0 ? 0 : Model.TopicsCompleted * 100 / Model.TopicsTotal;
+}
+
+<div class="mb-5">
+    <p class="font-body-md text-body-md text-on-surface-variant">@Clock.Today.ToString("d MMMM dddd", tr)</p>
+    <h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight">Merhaba, @firstName</h1>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+    <div class="lg:col-span-2 flex flex-col gap-4 sm:gap-6">
+
+        <section class="bg-primary text-on-primary rounded-2xl p-5 sm:p-6 shadow-sm" aria-label="Bugünün özeti">
+            <div class="font-label-md text-label-md opacity-90">Bugün</div>
+            <div class="text-[44px] leading-tight font-bold">@Model.TodayTotal <span class="text-lg font-medium opacity-90">soru çözdün</span></div>
+            <a asp-action="Entry"
+               class="mt-4 h-12 w-full bg-white text-primary font-label-lg text-label-lg rounded-xl inline-flex items-center justify-center gap-2 hover:bg-surface-container-low transition-colors">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">edit_note</span>Soru gir
+            </a>
+        </section>
+
+        <div class="grid grid-cols-3 gap-3">
+            <div class="bg-surface-container-lowest rounded-xl shadow-sm p-4">
+                <div class="font-label-md text-label-md text-on-surface-variant mb-2">Son 7 gün</div>
+                <div class="text-[24px] leading-none font-bold text-on-surface">@Model.Last7Total <span class="text-base font-medium text-on-surface-variant">soru</span></div>
+            </div>
+            <div class="bg-surface-container-lowest rounded-xl shadow-sm p-4">
+                <div class="font-label-md text-label-md text-on-surface-variant mb-2">Doğru oranı</div>
+                <div class="text-[24px] leading-none font-bold text-on-surface">@(Model.Last7CorrectRate.HasValue ? "%" + Model.Last7CorrectRate : "—")</div>
+            </div>
+            <div class="bg-surface-container-lowest rounded-xl shadow-sm p-4">
+                <div class="font-label-md text-label-md text-on-surface-variant mb-2">Tamamlanan konu</div>
+                <div class="text-[24px] leading-none font-bold text-on-surface">@Model.TopicsCompleted <span class="text-base font-medium text-on-surface-variant">/ @Model.TopicsTotal</span></div>
+            </div>
+        </div>
+
+        <section class="bg-surface-container-lowest rounded-xl shadow-sm p-5 sm:p-6" aria-labelledby="goalTitle">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h2 id="goalTitle" class="font-headline-sm text-headline-sm text-on-surface">Haftalık hedef</h2>
+                    <p class="font-body-sm text-body-sm text-on-surface-variant">Son 7 günde çözmek istediğin soru sayısı</p>
+                </div>
+                @if (Model.WeeklyGoal.HasValue && Model.Last7Total >= Model.WeeklyGoal.Value)
+                {
+                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-green-100 text-green-800 font-label-sm text-label-sm shrink-0"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">task_alt</span>Hedefe ulaştın</span>
+                }
+            </div>
+            @if (Model.WeeklyGoal.HasValue)
+            {
+                var goalPct = Math.Min(100, Model.Last7Total * 100 / Model.WeeklyGoal.Value);
+                <div class="mt-4 flex items-baseline justify-between gap-3">
+                    <div class="text-[24px] leading-none font-bold text-on-surface">@Model.Last7Total <span class="text-base font-medium text-on-surface-variant">/ @Model.WeeklyGoal soru</span></div>
+                    <div class="font-body-sm text-body-sm text-on-surface-variant">@(Model.Last7Total >= Model.WeeklyGoal.Value ? "Tamamlandı" : (Model.WeeklyGoal.Value - Model.Last7Total) + " soru kaldı")</div>
+                </div>
+                <div class="mt-2 w-full rounded-full bg-surface-container overflow-hidden" style="height:12px" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@goalPct" aria-label="Haftalık hedef ilerlemesi">
+                    <div class="rounded-full bg-primary" style="height:12px;width:@(goalPct)%"></div>
+                </div>
+            }
+            else
+            {
+                <p class="mt-3 font-body-md text-body-md text-on-surface-variant">Henüz hedef koymadın. Bir sayı belirle, ilerlemeni burada gör.</p>
+            }
+            <form asp-action="SetGoal" method="post" class="mt-4 flex flex-col sm:flex-row gap-3">
+                <label for="goal" class="sr-only">Haftalık soru hedefi</label>
+                <input type="number" id="goal" name="goal" inputmode="numeric" min="0" max="2000" autocomplete="off"
+                       value="@Model.WeeklyGoal" placeholder="Örn. 150"
+                       class="w-full sm:max-w-[200px] h-12 px-4 bg-surface-container-low focus:bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-xl outline-none transition-all focus:shadow-[0_0_0_3px_rgba(0,92,85,0.18)]" />
+                <button type="submit" class="h-12 px-6 bg-primary hover:bg-on-primary-fixed-variant text-on-primary font-label-lg text-label-lg rounded-xl inline-flex items-center justify-center gap-2 shadow-sm transition-colors">
+                    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check</span><span>@(Model.WeeklyGoal.HasValue ? "Hedefi güncelle" : "Hedefi kaydet")</span>
+                </button>
+            </form>
+            @if (Model.WeeklyGoal.HasValue)
+            {
+                <p class="mt-2 font-body-sm text-body-sm text-on-surface-variant">Hedefi kaldırmak için kutuyu boşaltıp kaydet.</p>
+            }
+        </section>
+
+        <section class="bg-surface-container-lowest rounded-xl shadow-sm p-5 sm:p-6" aria-labelledby="netGoalTitle">
+            @{
+                decimal? lastNet = Model.RecentExams.Any() ? Model.RecentExams.Last().Net : null;
+            }
+            <h2 id="netGoalTitle" class="font-headline-sm text-headline-sm text-on-surface">Net hedefi</h2>
+            <p class="font-body-sm text-body-sm text-on-surface-variant">Denemelerde ulaşmak istediğin toplam net</p>
+            @if (Model.TargetNet.HasValue)
+            {
+                <div class="mt-4 grid grid-cols-3 gap-3 text-center">
+                    <div class="rounded-xl bg-surface-container p-3"><div class="text-[24px] leading-none font-bold text-on-surface">@Model.TargetNet.Value.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("tr-TR"))</div><div class="font-label-sm text-label-sm text-on-surface-variant mt-1">Hedef</div></div>
+                    <div class="rounded-xl bg-surface-container p-3"><div class="text-[24px] leading-none font-bold text-on-surface">@(lastNet.HasValue ? lastNet.Value.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("tr-TR")) : "—")</div><div class="font-label-sm text-label-sm text-on-surface-variant mt-1">Son deneme</div></div>
+                    @if (lastNet.HasValue)
+                    {
+                        var gap = lastNet.Value - Model.TargetNet.Value;
+                        <div class="rounded-xl p-3 @(gap >= 0 ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-900")"><div class="text-[24px] leading-none font-bold">@((gap >= 0 ? "+" : "") + gap.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("tr-TR")))</div><div class="font-label-sm text-label-sm mt-1">@(gap >= 0 ? "Hedefin üstünde" : "Hedefe kalan")</div></div>
+                    }
+                    else
+                    {
+                        <div class="rounded-xl bg-surface-container p-3"><div class="text-[24px] leading-none font-bold text-on-surface-variant">—</div><div class="font-label-sm text-label-sm text-on-surface-variant mt-1">Fark</div></div>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="mt-3 font-body-md text-body-md text-on-surface-variant">Henüz net hedefi koymadın.</p>
+            }
+            <form asp-action="SetNetGoal" method="post" class="mt-4 flex flex-col sm:flex-row gap-3">
+                <label for="target" class="sr-only">Net hedefi</label>
+                <input type="text" id="target" name="target" inputmode="decimal" autocomplete="off" maxlength="6"
+                       value="@(Model.TargetNet.HasValue ? Model.TargetNet.Value.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("tr-TR")) : "")" placeholder="Örn. 85,5"
+                       class="w-full sm:max-w-[200px] h-12 px-4 bg-surface-container-low focus:bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-xl outline-none transition-all focus:shadow-[0_0_0_3px_rgba(0,92,85,0.18)]" />
+                <button type="submit" class="h-12 px-6 bg-primary hover:bg-on-primary-fixed-variant text-on-primary font-label-lg text-label-lg rounded-xl inline-flex items-center justify-center gap-2 shadow-sm transition-colors">
+                    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check</span><span>@(Model.TargetNet.HasValue ? "Hedefi güncelle" : "Hedefi kaydet")</span>
+                </button>
+            </form>
+            @if (Model.TargetNet.HasValue)
+            {
+                <p class="mt-2 font-body-sm text-body-sm text-on-surface-variant">Hedefi kaldırmak için kutuyu boşaltıp kaydet.</p>
+            }
+        </section>
+
+        <section class="bg-surface-container-lowest rounded-xl shadow-sm p-5 sm:p-6" aria-labelledby="weekTitle">
+            <h2 id="weekTitle" class="font-headline-sm text-headline-sm text-on-surface">Son 7 gün</h2>
+            <p class="font-body-sm text-body-sm text-on-surface-variant mb-4">Günlük çözdüğün soru sayısı</p>
+            <div class="flex items-end justify-between gap-2 h-40" role="img" aria-label="Son 7 günde çözülen soru sayıları: @barSummary">
+                @foreach (var d in Model.Last7)
+                {
+                    var h = d.Total == 0 ? 4 : 10 + d.Total * 90 / maxBar;
+                    <div class="flex-1 h-full flex flex-col items-center justify-end gap-1">
+                        <span class="text-[12px] font-medium text-on-surface-variant">@(d.Total == 0 ? "–" : d.Total.ToString())</span>
+                        <div class="w-full max-w-[32px] rounded-md @(d.IsToday ? "bg-primary" : d.Total == 0 ? "bg-surface-container" : "bg-primary/40")" style="height:@(h)px"></div>
+                        <span class="text-[12px] @(d.IsToday ? "font-bold text-primary" : "text-on-surface-variant")">@(d.IsToday ? "Bugün" : d.Label)</span>
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+
+    <div class="flex flex-col gap-4 sm:gap-6">
+        <section class="bg-surface-container-lowest rounded-xl shadow-sm p-5 sm:p-6" aria-labelledby="examTitle">
+            <h2 id="examTitle" class="font-headline-sm text-headline-sm text-on-surface mb-1">Son 5 deneme</h2>
+            @if (!Model.RecentExams.Any())
+            {
+                <p class="font-body-md text-body-md text-on-surface-variant">Henüz deneme sonucu girmedin.</p>
+                <a asp-controller="StudentExams" asp-action="Index" class="mt-3 h-11 w-full bg-secondary-container/50 hover:bg-secondary-container text-on-secondary-container font-label-lg text-label-lg rounded-xl inline-flex items-center justify-center gap-2 transition-colors">Denemelere git</a>
+            }
+            else
+            {
+                var latestExam = Model.RecentExams.Last();
+                decimal? examChange = Model.RecentExams.Count > 1 ? (decimal?)(latestExam.Net - Model.RecentExams[^2].Net) : null;
+                <div class="flex items-end justify-between gap-3 mb-2">
+                    <div>
+                        <div class="font-body-sm text-body-sm text-on-surface-variant">Son deneme neti</div>
+                        <div class="text-[32px] leading-none font-bold text-on-surface">@latestExam.Net.ToString("0.00", tr)</div>
+                    </div>
+                    @if (examChange.HasValue)
+                    {
+                        <partial name="_NetChange" model="examChange" />
+                    }
+                </div>
+                <partial name="_NetChart" model="@(new CoreYKS.Models.NetChartModel { Points = Model.RecentExams })" />
+                <a asp-controller="StudentExams" asp-action="Index" class="mt-2 h-11 w-full bg-secondary-container/50 hover:bg-secondary-container text-on-secondary-container font-label-lg text-label-lg rounded-xl inline-flex items-center justify-center gap-2 transition-colors">Tüm denemeler</a>
+            }
+        </section>
+
+        <section class="bg-surface-container-lowest rounded-xl shadow-sm p-5 sm:p-6" aria-labelledby="topicTitle">
+            <h2 id="topicTitle" class="font-headline-sm text-headline-sm text-on-surface mb-3">Konu ilerlemesi</h2>
+            @if (Model.TopicsTotal == 0)
+            {
+                <p class="font-body-md text-body-md text-on-surface-variant">Henüz konu eklenmemiş.</p>
+            }
+            else
+            {
+                <div class="h-2.5 rounded-full bg-surface-container overflow-hidden mb-3" role="progressbar" aria-valuenow="@topicPct" aria-valuemin="0" aria-valuemax="100" aria-label="Tamamlanan konu oranı">
+                    <div class="h-2.5 rounded-full bg-primary" style="width:@(topicPct)%"></div>
+                </div>
+                <ul class="flex flex-col gap-2 font-body-md text-body-md">
+                    <li class="flex items-center justify-between"><span class="inline-flex items-center gap-2"><span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">radio_button_unchecked</span>Başlanmadı</span><span class="font-bold">@Model.TopicsNotStarted</span></li>
+                    <li class="flex items-center justify-between"><span class="inline-flex items-center gap-2"><span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">edit_note</span>Çalışılıyor</span><span class="font-bold">@Model.TopicsInProgress</span></li>
+                    <li class="flex items-center justify-between"><span class="inline-flex items-center gap-2"><span class="material-symbols-outlined text-[18px] text-green-700" aria-hidden="true">task_alt</span>Tamamlandı</span><span class="font-bold">@Model.TopicsCompleted</span></li>
+                </ul>
+                <a asp-action="Topics" class="mt-4 h-11 w-full bg-secondary-container/50 hover:bg-secondary-container text-on-secondary-container font-label-lg text-label-lg rounded-xl inline-flex items-center justify-center gap-2 transition-colors">Konu takibine git</a>
+            }
+        </section>
+
+        <section class="bg-surface-container-lowest rounded-xl shadow-sm p-5 sm:p-6" aria-labelledby="hwTitle">
+            <div class="flex items-center justify-between mb-3">
+                <h2 id="hwTitle" class="font-headline-sm text-headline-sm text-on-surface">Bekleyen ödevler</h2>
+                <a asp-controller="StudentHomework" asp-action="Index" class="text-primary font-label-md text-label-md hover:underline min-h-[44px] inline-flex items-center">Tümü</a>
+            </div>
+            @if (!Model.Upcoming.Any())
+            {
+                <p class="font-body-md text-body-md text-on-surface-variant">Bekleyen ödevin yok.</p>
+            }
+            else
+            {
+                <ul class="flex flex-col divide-y divide-surface-container">
+                    @foreach (var h in Model.Upcoming)
+                    {
+                        var overdue = h.DueDate < now;
+                        <li class="py-3 flex items-start gap-3">
+                            <span class="w-9 h-9 rounded-lg bg-secondary-container/40 text-primary flex items-center justify-center shrink-0" aria-hidden="true"><span class="material-symbols-outlined text-[20px]">assignment</span></span>
+                            <div class="min-w-0 flex-1">
+                                <div class="font-label-lg text-label-lg text-on-surface">@h.Title</div>
+                                <div class="font-body-sm text-body-sm text-on-surface-variant">@(h.QuestionCount.HasValue ? h.QuestionCount + " soru · " : "")@h.DueDate.ToString("d MMM HH:mm", tr)</div>
+                            </div>
+                            @if (overdue)
+                            {
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-100 text-red-800 font-label-sm text-label-sm shrink-0"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">schedule</span>Süresi geçti</span>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
+</div>

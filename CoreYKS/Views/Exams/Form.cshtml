@@ -1,0 +1,200 @@
+@model CoreYKS.Models.ExamFormViewModel
+@{
+    Layout = "_AppLayout";
+    var isEdit = Model.Id.HasValue;
+    ViewData["Title"] = isEdit ? "Denemeyi düzenle" : "Deneme tanımla";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var fieldClass = "w-full h-12 px-4 bg-surface-container-low focus:bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-xl outline-none transition-all focus:shadow-[0_0_0_3px_rgba(0,92,85,0.18)]";
+    var labelClass = "font-label-md text-label-md text-on-surface-variant font-medium";
+    // Sınav türüne göre otomatik gelecek ders bölümleri (ExamTemplates)
+    var templatesJson = System.Text.Json.JsonSerializer.Serialize(ExamTemplates.All.Select(t => new
+    {
+        type = t.Type,
+        sections = t.Sections.Select(s => new { name = s.Name, questions = s.Questions })
+    }));
+}
+
+<a asp-action="Index" class="inline-flex items-center gap-1 mb-3 min-h-[44px] text-on-surface-variant hover:text-primary font-label-md text-label-md transition-colors">
+    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>Denemelere dön
+</a>
+<h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight mb-5">@ViewData["Title"]</h1>
+
+<div class="max-w-2xl">
+    <partial name="_AuthErrors" />
+
+    <form asp-action="@(isEdit ? "Edit" : "Create")" method="post" id="examForm" data-templates="@templatesJson" data-has-results="@Model.HasResults.ToString().ToLowerInvariant()"
+          class="bg-surface-container-lowest rounded-xl shadow-sm p-5 sm:p-8 flex flex-col gap-5">
+        <input type="hidden" name="Id" value="@Model.Id" />
+
+        <div class="flex flex-col gap-1.5">
+            <label for="Name" class="@labelClass">Deneme adı</label>
+            <input id="Name" name="Name" value="@Model.Name" required maxlength="150" autocomplete="off" placeholder="Örn. 3. Genel Deneme" class="@fieldClass" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="flex flex-col gap-1.5">
+                <label for="ExamDate" class="@labelClass">Deneme tarihi</label>
+                <input type="date" id="ExamDate" name="ExamDate" required value="@Model.ExamDate.ToString("yyyy-MM-dd", inv)" class="@fieldClass" />
+            </div>
+            <div class="flex flex-col gap-1.5">
+                <label for="ExamType" class="@labelClass">Sınav türü</label>
+                <input id="ExamType" name="ExamType" value="@Model.ExamType" required maxlength="50" list="examTypes" autocomplete="off" placeholder="Örn. TYT" class="@fieldClass" />
+                <datalist id="examTypes">
+                    @foreach (var t in ExamTemplates.All)
+                    {
+                        <option value="@t.Type"></option>
+                    }
+                    <option value="AYT"></option>
+                </datalist>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">Türü listeden seçince ya da yazınca o türün ders bölümleri otomatik gelir; sonra düzenleyebilirsin.</p>
+            </div>
+        </div>
+
+        <fieldset class="flex flex-col gap-2">
+            <legend class="@labelClass mb-1">Net katsayıları</legend>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="flex flex-col gap-1.5">
+                    <label for="CorrectCoefficientText" class="@labelClass">Doğru katsayısı</label>
+                    <input id="CorrectCoefficientText" name="CorrectCoefficientText" value="@Model.CorrectCoefficientText" required inputmode="decimal" autocomplete="off" placeholder="Örn. 1" class="@fieldClass" />
+                </div>
+                <div class="flex flex-col gap-1.5">
+                    <label for="WrongCoefficientText" class="@labelClass">Yanlış katsayısı</label>
+                    <input id="WrongCoefficientText" name="WrongCoefficientText" value="@Model.WrongCoefficientText" required inputmode="decimal" autocomplete="off" placeholder="Örn. 0,25" class="@fieldClass" />
+                </div>
+            </div>
+            <p class="font-body-sm text-body-sm text-on-surface-variant">Sistem katsayı varsaymaz; sınav türünün güncel kurallarına göre sen girersin. Net = doğru × doğru katsayısı − yanlış × yanlış katsayısı.</p>
+        </fieldset>
+
+        <fieldset class="flex flex-col gap-2">
+            <legend class="@labelClass mb-1">Ders bölümleri</legend>
+            <p class="font-body-sm text-body-sm text-on-surface-variant">Sonuçlar, öğrenci başına bu bölümler için ayrı ayrı girilir. Soru sayısı isteğe bağlıdır; girilirse doğru, yanlış ve boş toplamı buna eşit olmalıdır.</p>
+            @if (Model.HasResults)
+            {
+                <p class="font-body-sm text-body-sm text-amber-900 bg-amber-50 rounded-lg px-3 py-2">Bu denemeye sonuç girilmiş. Sonucu olan bölümler kaldırılamaz.</p>
+            }
+
+            <div id="sectionList" class="flex flex-col gap-3">
+                @for (var i = 0; i < Model.Sections.Count; i++)
+                {
+                    var s = Model.Sections[i];
+                    <div class="section-row flex flex-col sm:flex-row gap-2 sm:items-end">
+                        <input type="hidden" data-field="Id" name="Sections[@i].Id" value="@s.Id" />
+                        <div class="flex-1 flex flex-col gap-1.5">
+                            <label class="@labelClass">Ders adı</label>
+                            <input data-field="Name" name="Sections[@i].Name" value="@s.Name" maxlength="100" autocomplete="off" placeholder="Örn. Türkçe" class="@fieldClass" />
+                        </div>
+                        <div class="sm:w-40 flex flex-col gap-1.5">
+                            <label class="@labelClass">Soru sayısı</label>
+                            <input data-field="QuestionCount" name="Sections[@i].QuestionCount" value="@s.QuestionCount" type="number" inputmode="numeric" min="1" max="200" class="@fieldClass" />
+                        </div>
+                        <button type="button" class="remove-section h-12 w-12 shrink-0 inline-flex items-center justify-center rounded-xl text-on-surface-variant hover:bg-error-container hover:text-on-error-container transition-colors self-end" aria-label="Bölümü kaldır" title="Bölümü kaldır">
+                            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
+                        </button>
+                    </div>
+                }
+            </div>
+
+            <button type="button" id="addSection" class="self-start h-11 px-4 inline-flex items-center gap-1.5 rounded-xl bg-secondary-container/50 hover:bg-secondary-container text-on-secondary-container font-label-md text-label-md transition-colors">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>Ders bölümü ekle
+            </button>
+        </fieldset>
+
+        <template id="sectionTemplate">
+            <div class="section-row flex flex-col sm:flex-row gap-2 sm:items-end">
+                <input type="hidden" data-field="Id" value="" />
+                <div class="flex-1 flex flex-col gap-1.5">
+                    <label class="@labelClass">Ders adı</label>
+                    <input data-field="Name" maxlength="100" autocomplete="off" placeholder="Örn. Matematik" class="@fieldClass" />
+                </div>
+                <div class="sm:w-40 flex flex-col gap-1.5">
+                    <label class="@labelClass">Soru sayısı</label>
+                    <input data-field="QuestionCount" type="number" inputmode="numeric" min="1" max="200" class="@fieldClass" />
+                </div>
+                <button type="button" class="remove-section h-12 w-12 shrink-0 inline-flex items-center justify-center rounded-xl text-on-surface-variant hover:bg-error-container hover:text-on-error-container transition-colors self-end" aria-label="Bölümü kaldır" title="Bölümü kaldır">
+                    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
+                </button>
+            </div>
+        </template>
+
+        <div class="flex flex-col-reverse sm:flex-row gap-3 pt-1">
+            <a asp-action="Index" class="h-12 px-6 inline-flex items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container font-label-lg text-label-lg transition-colors">Vazgeç</a>
+            <button type="submit" class="h-12 px-8 sm:flex-1 bg-primary hover:bg-on-primary-fixed-variant text-on-primary font-label-lg text-label-lg rounded-xl inline-flex items-center justify-center gap-2 shadow-sm transition-colors">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check</span><span>Kaydet</span>
+            </button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script nonce="@Context.Items["CspNonce"]">
+        (function () {
+            var list = document.getElementById('sectionList');
+            var tpl = document.getElementById('sectionTemplate');
+
+            function reindex() {
+                list.querySelectorAll('.section-row').forEach(function (row, i) {
+                    row.querySelectorAll('[data-field]').forEach(function (input) {
+                        input.name = 'Sections[' + i + '].' + input.getAttribute('data-field');
+                    });
+                });
+            }
+
+            // Sınav türüne göre ders bölümlerini otomatik getir
+            var form = document.getElementById('examForm');
+            var typeInput = document.getElementById('ExamType');
+            var templates = [];
+            try { templates = JSON.parse(form.getAttribute('data-templates') || '[]'); } catch (e) { templates = []; }
+            var hasResults = form.getAttribute('data-has-results') === 'true';
+            var autoFilled = false;
+
+            function rowsHaveContent() {
+                return Array.prototype.some.call(list.querySelectorAll('.section-row'), function (r) {
+                    return r.querySelector('[data-field="Name"]').value.trim() !== '' ||
+                           r.querySelector('[data-field="QuestionCount"]').value !== '';
+                });
+            }
+            function applyTemplate(t) {
+                if (hasResults) return;   // sonucu girilmiş denemenin bölümleri değiştirilmez
+                if (rowsHaveContent() && !autoFilled &&
+                    !window.confirm('Ders bölümleri "' + t.type + '" türüne göre değiştirilsin mi? Mevcut bölümler silinir.')) return;
+                list.innerHTML = '';
+                t.sections.forEach(function (s) {
+                    list.appendChild(tpl.content.cloneNode(true));
+                    var rows = list.querySelectorAll('.section-row');
+                    var row = rows[rows.length - 1];
+                    row.querySelector('[data-field="Name"]').value = s.name;
+                    row.querySelector('[data-field="QuestionCount"]').value = s.questions;
+                });
+                reindex();
+                autoFilled = true;
+            }
+            function onType() {
+                var v = typeInput.value.trim().toLowerCase();
+                var t = templates.filter(function (x) { return x.type.toLowerCase() === v; })[0];
+                if (t) applyTemplate(t);
+            }
+            typeInput.addEventListener('input', onType);
+            typeInput.addEventListener('change', onType);
+            list.addEventListener('input', function () { autoFilled = false; });   // elle düzenlendi: sonraki değişimde onay sorulur
+
+            document.getElementById('addSection').addEventListener('click', function () {
+                list.appendChild(tpl.content.cloneNode(true));
+                reindex();
+                var rows = list.querySelectorAll('.section-row');
+                rows[rows.length - 1].querySelector('[data-field="Name"]').focus();
+            });
+            list.addEventListener('click', function (e) {
+                var btn = e.target.closest('.remove-section');
+                if (!btn) return;
+                var rows = list.querySelectorAll('.section-row');
+                if (rows.length <= 1) {   // son satırı silmek yerine temizle
+                    rows[0].querySelectorAll('input').forEach(function (i) { if (i.type !== 'hidden') i.value = ''; });
+                    return;
+                }
+                btn.closest('.section-row').remove();
+                reindex();
+            });
+            reindex();
+        })();
+    </script>
+}

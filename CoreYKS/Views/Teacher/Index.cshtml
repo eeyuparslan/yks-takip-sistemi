@@ -1,0 +1,64 @@
+@using CoreYKS.Infrastructure
+@model CoreYKS.Models.TeacherHomeViewModel
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Panel";
+}
+
+<div class="mb-5">
+    <h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight">Öğretmen Paneli</h1>
+    <p class="font-body-md text-body-md text-on-surface-variant">Seninle eşleşen öğrencilerin özeti.</p>
+</div>
+
+@if (Model.StudentCount == 0)
+{
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm p-10 text-center">
+        <span class="material-symbols-outlined text-[40px] text-outline" aria-hidden="true">groups</span>
+        <p class="font-headline-sm text-headline-sm text-on-surface mt-2">Henüz sana öğrenci eşleştirilmemiş</p>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Öğrencilerini görebilmek için yöneticiyle görüş.</p>
+    </div>
+}
+else
+{
+    <div class="grid grid-cols-2 gap-3 sm:gap-4 mb-6 max-w-2xl">
+        <a asp-action="Students" class="bg-surface-container-lowest rounded-xl shadow-sm p-4 sm:p-5 hover:shadow-md transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <div class="flex items-center justify-between mb-3">
+                <span class="font-label-md text-label-md text-on-surface-variant">Öğrenci</span>
+                <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">school</span>
+            </div>
+            <div class="text-[32px] leading-none font-bold text-on-surface">@Model.StudentCount</div>
+        </a>
+        <a asp-action="Students" asp-route-inactiveDays="@Model.InactiveDays" class="bg-surface-container-lowest rounded-xl shadow-sm p-4 sm:p-5 hover:shadow-md transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <div class="flex items-center justify-between mb-3">
+                <span class="font-label-md text-label-md text-on-surface-variant">@Model.InactiveDays+ gündür giriş yok</span>
+                <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">person_off</span>
+            </div>
+            <div class="text-[32px] leading-none font-bold text-on-surface">@Model.InactiveCount</div>
+        </a>
+    </div>
+
+    <section class="bg-surface-container-lowest rounded-xl shadow-sm p-5 sm:p-6 max-w-3xl" aria-labelledby="attTitle">
+        <div class="flex items-center justify-between mb-1">
+            <h2 id="attTitle" class="font-headline-sm text-headline-sm text-on-surface">Dikkat gerekenler</h2>
+            <a asp-action="Students" asp-route-inactiveDays="@Model.InactiveDays" class="text-primary font-label-md text-label-md hover:underline min-h-[44px] inline-flex items-center">Tümünü gör</a>
+        </div>
+        <p class="font-body-sm text-body-sm text-on-surface-variant mb-3">@Model.InactiveDays gün veya daha uzundur soru girmeyen öğrenciler</p>
+        @if (!Model.Attention.Any())
+        {
+            <p class="font-body-md text-body-md text-on-surface-variant py-2">Herkes düzenli giriş yapıyor.</p>
+        }
+        else
+        {
+            <ul class="divide-y divide-surface-container">
+                @foreach (var r in Model.Attention)
+                {
+                    var inact = Labels.Inactivity(r.DaysSince);
+                    <li class="py-3 flex items-center gap-3">
+                        <a asp-action="Student" asp-route-id="@r.Id" class="flex-1 min-w-0 font-label-lg text-label-lg text-on-surface hover:text-primary truncate">@r.FullName</a>
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-label-sm text-label-sm shrink-0 @inact.Css"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">@inact.Icon</span>@inact.Text</span>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+}

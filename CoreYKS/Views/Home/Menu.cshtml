@@ -1,0 +1,24 @@
+@using CoreYKS.Infrastructure
+@using EntityLayer
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Menü";
+    var key = User.IsInRole(Roles.Admin) ? "Admin" : User.IsInRole(Roles.Teacher) ? "Teacher" : "Student";
+    var items = NavMenu.For(key);
+}
+
+<h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight mb-4">Menü</h1>
+
+<ul class="max-w-xl bg-surface-container-lowest rounded-xl shadow-sm divide-y divide-surface-container">
+    @foreach (var item in items)
+    {
+        <li>
+            <a asp-controller="@item.Controller" asp-action="@item.Action"
+               class="min-h-[56px] px-4 flex items-center gap-3 hover:bg-surface-container-low transition-colors font-label-lg text-label-lg text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl">
+                <span class="material-symbols-outlined text-[22px] text-primary" aria-hidden="true">@item.Icon</span>
+                <span class="flex-1">@item.Text</span>
+                <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+            </a>
+        </li>
+    }
+</ul>

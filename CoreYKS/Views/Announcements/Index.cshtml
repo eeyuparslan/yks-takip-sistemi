@@ -1,0 +1,86 @@
+@model CoreYKS.Models.AnnouncementFormViewModel
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = Model.IsAdmin ? "Duyuru gönder" : "Mesaj gönder";
+    var fieldClass = "w-full h-12 px-4 bg-surface-container-low focus:bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-xl outline-none transition-all focus:shadow-[0_0_0_3px_rgba(0,92,85,0.18)]";
+    var labelClass = "font-label-md text-label-md text-on-surface-variant font-medium";
+    var radioClass = "min-h-[56px] px-4 flex items-center gap-3 rounded-xl bg-surface-container-low cursor-pointer has-[:checked]:bg-secondary-container/40 has-[:checked]:ring-2 has-[:checked]:ring-primary font-label-lg text-label-lg text-on-surface";
+}
+
+<h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight mb-1">@(Model.IsAdmin ? "Duyuru gönder" : "Mesaj gönder")</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mb-5">
+    @(Model.IsAdmin ? "Mesaj alıcıların bildirim kutusuna düşer." : "Seçtiğin öğrencilerin bildirim kutusuna düşer.")
+</p>
+
+@if (!Model.IsAdmin && !Model.Students.Any())
+{
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm p-8 text-center max-w-2xl">
+        <span class="material-symbols-outlined text-[40px] text-outline" aria-hidden="true">groups</span>
+        <p class="font-headline-sm text-headline-sm text-on-surface mt-2">Mesaj gönderebileceğin aktif öğrenci yok</p>
+    </div>
+}
+else
+{
+    <div class="max-w-2xl">
+        <partial name="_AuthErrors" />
+
+        <form asp-action="Send" method="post" class="bg-surface-container-lowest rounded-xl shadow-sm p-5 sm:p-6 flex flex-col gap-5">
+            <div class="flex flex-col gap-1.5">
+                <label for="Title" class="@labelClass">Başlık</label>
+                <input asp-for="Title" maxlength="100" required autocomplete="off" class="@fieldClass" />
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <label for="Message" class="@labelClass">Mesaj</label>
+                <textarea asp-for="Message" rows="4" maxlength="250" required class="w-full px-4 py-3 bg-surface-container-low focus:bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-xl outline-none focus:shadow-[0_0_0_3px_rgba(0,92,85,0.18)]"></textarea>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">En fazla 250 karakter.</p>
+            </div>
+
+            @if (Model.IsAdmin)
+            {
+                <fieldset class="flex flex-col gap-2">
+                    <legend class="@labelClass mb-1">Kime</legend>
+                    <label class="@radioClass"><input type="radio" name="Audience" value="students" class="w-5 h-5 accent-primary" checked="@(Model.Audience == "students")" /><span>Tüm öğrenciler</span></label>
+                    <label class="@radioClass"><input type="radio" name="Audience" value="teachers" class="w-5 h-5 accent-primary" checked="@(Model.Audience == "teachers")" /><span>Tüm öğretmenler</span></label>
+                    <label class="@radioClass"><input type="radio" name="Audience" value="everyone" class="w-5 h-5 accent-primary" checked="@(Model.Audience == "everyone")" /><span>Herkes</span></label>
+                </fieldset>
+            }
+            else
+            {
+                <fieldset class="flex flex-col gap-2">
+                    <legend class="@labelClass mb-1">Öğrenciler</legend>
+                    <label class="min-h-[48px] px-4 flex items-center gap-3 rounded-xl bg-surface-container-low cursor-pointer font-label-lg text-label-lg text-on-surface">
+                        <input type="checkbox" id="selectAll" class="w-5 h-5 accent-primary" /><span>Tümünü seç</span>
+                    </label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        @foreach (var s in Model.Students)
+                        {
+                            <label class="min-h-[48px] px-4 flex items-center gap-3 rounded-xl bg-surface-container-low cursor-pointer has-[:checked]:bg-secondary-container/40 has-[:checked]:ring-2 has-[:checked]:ring-primary font-body-md text-body-md text-on-surface">
+                                <input type="checkbox" name="StudentIds" value="@s.Id" class="student-check w-5 h-5 accent-primary" checked="@(Model.StudentIds.Contains(s.Id))" />
+                                <span class="truncate">@s.FullName</span>
+                            </label>
+                        }
+                    </div>
+                </fieldset>
+            }
+
+            <button type="submit" class="h-14 px-8 bg-primary hover:bg-on-primary-fixed-variant text-on-primary font-label-lg text-label-lg rounded-xl inline-flex items-center justify-center gap-2 shadow-sm transition-colors">
+                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">check</span><span>Gönder</span>
+            </button>
+        </form>
+    </div>
+}
+
+@section Scripts {
+    <script nonce="@Context.Items["CspNonce"]">
+        (function () {
+            var all = document.getElementById('selectAll');
+            if (!all) return;
+            var boxes = Array.prototype.slice.call(document.querySelectorAll('.student-check'));
+            function sync() { all.checked = boxes.length > 0 && boxes.every(function (b) { return b.checked; }); }
+            all.addEventListener('change', function () { boxes.forEach(function (b) { b.checked = all.checked; }); });
+            boxes.forEach(function (b) { b.addEventListener('change', sync); });
+            sync();
+        })();
+    </script>
+}

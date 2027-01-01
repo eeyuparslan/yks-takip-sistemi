@@ -1,0 +1,88 @@
+@using CoreYKS.Infrastructure
+@using EntityLayer
+@model CoreYKS.Models.StudentExamsViewModel
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Denemeler";
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    var latest = Model.Recent.LastOrDefault();
+    decimal? change = Model.Recent.Count > 1 ? (decimal?)(Model.Recent[^1].Net - Model.Recent[^2].Net) : null;
+}
+
+<h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight mb-1">Denemeler</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mb-5">Girdiğin deneme sonuçları ve netlerin. Denemelerdeki sorular günlük soru sayına eklenmez.</p>
+
+@if (Model.Recent.Any())
+{
+    <section class="bg-surface-container-lowest rounded-xl shadow-sm p-5 sm:p-6 mb-5 max-w-xl" aria-labelledby="chartTitle">
+        <div class="flex items-end justify-between gap-3 mb-2">
+            <div>
+                <h2 id="chartTitle" class="font-headline-sm text-headline-sm text-on-surface">Son @Model.Recent.Count deneme</h2>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">Son deneme neti: <strong class="text-on-surface">@latest!.Net.ToString("0.00", tr)</strong></p>
+            </div>
+            @if (change.HasValue)
+            {
+                <partial name="_NetChange" model="change" />
+            }
+        </div>
+        <partial name="_NetChart" model="@(new CoreYKS.Models.NetChartModel { Points = Model.Recent })" />
+    </section>
+}
+
+@if (!Model.Rows.Any())
+{
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm p-10 text-center">
+        <span class="material-symbols-outlined text-[40px] text-outline" aria-hidden="true">quiz</span>
+        <p class="font-headline-sm text-headline-sm text-on-surface mt-2">Henüz deneme tanımlanmamış</p>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Yönetici deneme tanımladığında burada görünür.</p>
+    </div>
+}
+else
+{
+    <ul class="flex flex-col gap-3">
+        @foreach (var r in Model.Rows)
+        {
+            var att = Labels.Attendance(r.Attendance);
+            <li class="bg-surface-container-lowest rounded-xl shadow-sm p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3">
+                <div class="flex-1 min-w-0">
+                    <div class="font-label-lg text-label-lg text-on-surface">@r.Name</div>
+                    <div class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-body-sm text-body-sm text-on-surface-variant">
+                        <span>@r.Date.ToString("d MMMM yyyy", tr)</span>
+                        <span class="px-2 py-0.5 rounded-full bg-secondary-container/50 text-on-secondary-container font-label-sm text-label-sm">@r.ExamType</span>
+                    </div>
+                    <div class="mt-2 flex flex-wrap items-center gap-1.5 font-label-sm text-label-sm">
+                        @if (r.IsFuture)
+                        {
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-container/50 text-on-secondary-container"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">schedule</span>Yaklaşıyor</span>
+                        }
+                        else if (r.SectionsEntered == 0)
+                        {
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">hourglass_empty</span>Sonuç girilmedi</span>
+                        }
+                        else if (r.SectionsEntered < r.SectionsTotal)
+                        {
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">pending_actions</span>Kısmen girildi: @r.SectionsEntered / @r.SectionsTotal ders</span>
+                        }
+                        else
+                        {
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-green-100 text-green-800"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">task_alt</span>Sonuç girildi</span>
+                        }
+                        @if (r.Attendance == AttendanceStatus.NotAttended || r.Attendance == AttendanceStatus.Excused)
+                        {
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full @att.Css"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">@att.Icon</span>@att.Text</span>
+                        }
+                    </div>
+                </div>
+                <div class="flex items-center justify-between sm:justify-end gap-4">
+                    @if (r.Net.HasValue)
+                    {
+                        <div class="text-right">
+                            <div class="font-label-sm text-label-sm text-on-surface-variant">Net</div>
+                            <div class="text-[22px] leading-none font-bold text-on-surface">@r.Net.Value.ToString("0.00", tr)</div>
+                        </div>
+                    }
+                </div>
+            </li>
+        }
+    </ul>
+}

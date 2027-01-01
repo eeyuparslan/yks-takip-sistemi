@@ -1,0 +1,64 @@
+@model CoreYKS.Models.TeacherExamsViewModel
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Denemeler";
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+}
+
+<h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight mb-1">Denemeler</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mb-5">Öğrencilerinin deneme sonuçları. Sonuçları yönetici girer; burada yalnızca görüntülenir.</p>
+
+@if (Model.StudentCount == 0)
+{
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm p-10 text-center">
+        <span class="material-symbols-outlined text-[40px] text-outline" aria-hidden="true">group</span>
+        <p class="font-headline-sm text-headline-sm text-on-surface mt-2">Henüz eşleşmiş öğrencin yok</p>
+    </div>
+}
+else if (!Model.Items.Any())
+{
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm p-10 text-center">
+        <span class="material-symbols-outlined text-[40px] text-outline" aria-hidden="true">quiz</span>
+        <p class="font-headline-sm text-headline-sm text-on-surface mt-2">Henüz deneme tanımlanmamış</p>
+    </div>
+}
+else
+{
+    <ul class="flex flex-col gap-3">
+        @foreach (var e in Model.Items)
+        {
+            <li>
+                <a asp-action="Details" asp-route-id="@e.ExamId" class="bg-surface-container-lowest rounded-xl shadow-sm p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 hover:bg-surface-container-low transition-colors">
+                    <div class="flex-1 min-w-0">
+                        <div class="font-label-lg text-label-lg text-on-surface">@e.Name</div>
+                        <div class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-body-sm text-body-sm text-on-surface-variant">
+                            <span>@e.Date.ToString("d MMMM yyyy", tr)</span>
+                            <span class="px-2 py-0.5 rounded-full bg-secondary-container/50 text-on-secondary-container font-label-sm text-label-sm">@e.ExamType</span>
+                        </div>
+                        <div class="mt-2 flex flex-wrap items-center gap-1.5 font-label-sm text-label-sm">
+                            @if (e.IsFuture)
+                            {
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-container/50 text-on-secondary-container"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">schedule</span>Yaklaşıyor</span>
+                            }
+                            else
+                            {
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full @(e.WithResult == Model.StudentCount ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-900")">@e.WithResult / @Model.StudentCount öğrencinin sonucu var</span>
+                                @if (e.NotAttended > 0)
+                                {
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-100 text-red-800">@e.NotAttended katılmadı</span>
+                                }
+                            }
+                        </div>
+                    </div>
+                    @if (e.AverageNet.HasValue)
+                    {
+                        <div class="text-right">
+                            <div class="font-label-sm text-label-sm text-on-surface-variant">Ortalama net</div>
+                            <div class="text-[22px] leading-none font-bold text-on-surface">@e.AverageNet.Value.ToString("0.00", tr)</div>
+                        </div>
+                    }
+                </a>
+            </li>
+        }
+    </ul>
+}

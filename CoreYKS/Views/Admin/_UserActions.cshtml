@@ -1,0 +1,44 @@
+@model CoreYKS.Models.UserListItemViewModel
+@{
+    var isSelf = Context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value == Model.Id;
+    // Telefonda yazılı, masaüstü tabloda yalnızca ikon (ekran okuyucu için yazı kalır)
+    var btn = "h-10 px-3 md:w-10 md:px-0 inline-flex items-center justify-center gap-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+    var btnDanger = btn.Replace("hover:bg-surface-container", "hover:bg-error-container/60").Replace("hover:text-primary", "hover:text-on-error-container");
+}
+<div class="flex flex-wrap items-center gap-1 md:justify-end">
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="@btn" title="Düzenle">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">edit</span>
+        <span class="md:sr-only">Düzenle</span>
+    </a>
+    @if (!isSelf)
+    {
+    <form asp-action="ResetPassword" asp-route-id="@Model.Id" method="post"
+          data-confirm="Bu kullanıcı için yeni geçici şifre üretilsin mi? Eski şifresi geçersiz olur.">
+        <button type="submit" class="@btn" title="Geçici şifre üret">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">lock_reset</span>
+            <span class="md:sr-only">Geçici şifre üret</span>
+        </button>
+    </form>
+    }
+    @if (!isSelf)
+    {
+        @* Doğrudan silme: onay penceresinden sonra kullanıcı ve bağlı kayıtları kalıcı silinir *@
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post"
+              data-confirm="@(Model.FullName) kalıcı olarak silinecek; ona bağlı tüm kayıtlar (soru girişleri, konu durumları, deneme sonuçları, ödevler, eşleşmeler) da silinir. Bu işlem geri alınamaz. Devam edilsin mi?">
+            <button type="submit" class="@btnDanger" title="Kalıcı sil">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
+                <span class="md:sr-only">Kalıcı sil</span>
+            </button>
+        </form>
+    }
+    @if (!isSelf)
+    {
+    <form asp-action="ToggleActive" asp-route-id="@Model.Id" method="post"
+          data-confirm="@(Model.IsActive ? "Kullanıcı pasife alınsın mı? Giriş yapamaz." : "Kullanıcı aktifleştirilsin mi?")">
+        <button type="submit" class="@btn" title="@(Model.IsActive ? "Pasife al" : "Aktifleştir")">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">@(Model.IsActive ? "block" : "check_circle")</span>
+            <span class="md:sr-only">@(Model.IsActive ? "Pasife al" : "Aktifleştir")</span>
+        </button>
+    </form>
+    }
+</div>

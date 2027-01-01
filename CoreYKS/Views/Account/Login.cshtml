@@ -1,0 +1,87 @@
+@model CoreYKS.Models.LoginViewModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Giriş";
+}
+
+<div class="bg-surface-container-lowest shadow-sm rounded-xl p-6 sm:p-10 w-full">
+    <div class="text-center mb-6">
+        <h1 class="font-headline-md text-headline-md font-bold text-on-surface tracking-tight">Giriş Yap</h1>
+        <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Akademik takip sistemine hesabınla giriş yap</p>
+    </div>
+
+    <div class="mb-6 flex items-start gap-3 p-3.5 rounded-xl bg-secondary-container/30 text-on-secondary-container text-left">
+        <span class="material-symbols-outlined text-[20px] text-primary shrink-0 mt-0.5" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">info</span>
+        <p class="font-body-sm text-body-sm leading-relaxed">
+            Kayıtlar idare tarafından yapılmaktadır. Hesap bilgilerin için kurum yöneticinle iletişime geç.
+        </p>
+    </div>
+
+    @if (TempData["Error"] is string tempError)
+    {
+        <div class="mb-5 flex items-start gap-3 p-3.5 rounded-xl bg-error-container/50 text-on-error-container" role="alert">
+            <span class="material-symbols-outlined text-[20px] text-error shrink-0 mt-0.5" aria-hidden="true">error</span>
+            <p class="font-body-sm text-body-sm leading-relaxed">@tempError</p>
+        </div>
+    }
+
+    <partial name="_AuthErrors" />
+
+    <form asp-action="Login" method="post" class="flex flex-col gap-4" data-loading-text="Doğrulanıyor...">
+        <input type="hidden" asp-for="ReturnUrl" />
+
+        <div class="flex flex-col gap-1.5 text-left">
+            <label asp-for="UserNameOrEmail" class="font-label-md text-label-md text-on-surface-variant font-medium"></label>
+            <div class="relative flex items-center">
+                <span class="material-symbols-outlined absolute left-3.5 text-outline text-[20px] pointer-events-none" aria-hidden="true">badge</span>
+                <input asp-for="UserNameOrEmail" required autofocus autocomplete="username" autocapitalize="none" spellcheck="false"
+                       placeholder="Kullanıcı adın veya e-postan"
+                       class="w-full h-12 pl-11 pr-4 bg-surface-container-low focus:bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-xl outline-none transition-all placeholder:text-outline/70 focus:shadow-[0_0_0_3px_rgba(0,92,85,0.18)]" />
+            </div>
+        </div>
+
+        <div class="flex flex-col gap-1.5 text-left">
+            <label asp-for="Password" class="font-label-md text-label-md text-on-surface-variant font-medium"></label>
+            <div class="relative flex items-center">
+                <span class="material-symbols-outlined absolute left-3.5 text-outline text-[20px] pointer-events-none" aria-hidden="true">lock</span>
+                <input asp-for="Password" required autocomplete="current-password"
+                       class="w-full h-12 pl-11 pr-12 bg-surface-container-low focus:bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-xl outline-none transition-all focus:shadow-[0_0_0_3px_rgba(0,92,85,0.18)]" />
+                <button type="button" data-toggle-password="Password" aria-label="Şifreyi göster"
+                        class="absolute right-1 w-10 h-10 flex items-center justify-center rounded-lg text-outline hover:text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors">
+                    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+            <label class="flex items-center gap-2.5 cursor-pointer select-none min-h-[44px]">
+                <input asp-for="RememberMe" class="w-4 h-4 rounded accent-primary cursor-pointer" />
+                <span class="font-label-md text-label-md text-on-surface-variant">Beni hatırla</span>
+            </label>
+            <button type="button" id="forgotBtn" aria-expanded="false" aria-controls="forgotNote"
+                    class="font-label-md text-label-md text-primary hover:underline font-semibold min-h-[44px]">
+                Şifremi unuttum
+            </button>
+        </div>
+
+        <p id="forgotNote" class="hidden p-3 rounded-xl bg-surface-container text-on-surface-variant font-body-sm text-body-sm leading-relaxed">
+            Şifreni sıfırlamak için öğretmenine veya kurum yöneticine başvur, sana geçici bir şifre verecekler.
+        </p>
+
+        <button type="submit"
+                class="h-12 w-full mt-1 bg-primary hover:bg-on-primary-fixed-variant text-on-primary font-label-lg text-label-lg rounded-xl flex items-center justify-center gap-2 shadow-sm transition-all duration-200 cursor-pointer disabled:opacity-80">
+            <span>Giriş Yap</span>
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+        </button>
+    </form>
+</div>
+
+@section Scripts {
+    <script nonce="@Context.Items["CspNonce"]">
+        document.getElementById('forgotBtn').addEventListener('click', function () {
+            var note = document.getElementById('forgotNote');
+            var open = note.classList.toggle('hidden') === false;
+            this.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+    </script>
+}

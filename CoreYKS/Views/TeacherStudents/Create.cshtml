@@ -1,0 +1,135 @@
+@model CoreYKS.Models.PairingFormViewModel
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Eşleştirme ekle";
+    var fieldClass = "w-full h-12 px-4 bg-surface-container-low focus:bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-xl outline-none transition-all focus:shadow-[0_0_0_3px_rgba(0,92,85,0.18)]";
+    var labelClass = "font-label-md text-label-md text-on-surface-variant font-medium";
+    var missing = !Model.Teachers.Any() || !Model.Students.Any();
+}
+
+<a asp-action="Index" class="inline-flex items-center gap-1 mb-3 min-h-[44px] text-on-surface-variant hover:text-primary font-label-md text-label-md transition-colors">
+    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>Eşleştirmelere dön
+</a>
+<h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight mb-5">@ViewData["Title"]</h1>
+
+<div class="max-w-2xl">
+    <partial name="_AuthErrors" />
+
+    @if (missing)
+    {
+        <div class="bg-surface-container-lowest rounded-xl shadow-sm p-6 flex flex-col gap-3">
+            <p class="font-body-md text-body-md text-on-surface">Eşleştirme yapabilmek için önce şunlar olmalı:</p>
+            <ul class="flex flex-col gap-2 font-body-md text-body-md">
+                @if (!Model.Teachers.Any())
+                {
+                    <li class="flex items-center gap-2"><span class="material-symbols-outlined text-error text-[20px]" aria-hidden="true">error</span>Aktif bir öğretmen. <a asp-controller="Admin" asp-action="Create" class="text-primary font-semibold hover:underline">Kullanıcı ekle</a></li>
+                }
+                @if (!Model.Students.Any())
+                {
+                    <li class="flex items-center gap-2"><span class="material-symbols-outlined text-error text-[20px]" aria-hidden="true">error</span>Aktif bir öğrenci. <a asp-controller="Admin" asp-action="Create" class="text-primary font-semibold hover:underline">Kullanıcı ekle</a></li>
+                }
+            </ul>
+        </div>
+    }
+    else
+    {
+        <form asp-action="Create" method="post" class="bg-surface-container-lowest rounded-xl shadow-sm p-5 sm:p-8 flex flex-col gap-5">
+            <div class="flex flex-col gap-1.5">
+                <label asp-for="TeacherId" class="@labelClass">Öğretmen</label>
+                <select asp-for="TeacherId" asp-items="Model.Teachers" class="@fieldClass" required>
+                    <option value="">Seçiniz</option>
+                </select>
+            </div>
+
+            <fieldset class="flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                    <legend class="@labelClass">Öğrenciler</legend>
+                    <button type="button" id="selectAll" class="text-primary font-label-md text-label-md hover:underline min-h-[44px] px-1">Görünenleri seç</button>
+                </div>
+                <div class="relative flex items-center">
+                    <span class="material-symbols-outlined absolute left-3 text-outline text-[20px] pointer-events-none" aria-hidden="true">search</span>
+                    <input type="search" id="studentSearch" aria-label="Öğrenci ara" placeholder="Öğrenci ara" autocomplete="off" class="@fieldClass pl-10" />
+                </div>
+                <div class="max-h-96 overflow-y-auto flex flex-col gap-2 pr-1" id="studentList">
+                    @foreach (var s in Model.Students)
+                    {
+                        <label class="student-row flex items-center gap-3 p-3 min-h-[48px] rounded-xl bg-surface-container-low cursor-pointer has-[:checked]:bg-secondary-container/40 has-[:checked]:ring-2 has-[:checked]:ring-primary transition-all" data-name="@s.Name.ToLowerInvariant()">
+                            <input class="student-check w-4 h-4 accent-primary cursor-pointer" type="checkbox" name="StudentIds" value="@s.Id" checked="@Model.StudentIds.Contains(s.Id)" />
+                            <span class="flex-1 min-w-0">
+                                <span class="block font-body-md text-body-md text-on-surface">@s.Name</span>
+                                @if (!string.IsNullOrEmpty(s.TeacherNames))
+                                {
+                                    <span class="block font-body-sm text-body-sm text-on-surface-variant">Öğretmeni: @s.TeacherNames</span>
+                                }
+                            </span>
+                        </label>
+                    }
+                </div>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">Bir öğrenci birden fazla öğretmenle eşleşebilir. Zaten var olan eşleştirmeler tekrar eklenmez.</p>
+            </fieldset>
+
+            <fieldset class="flex flex-col gap-2">
+                <legend class="@labelClass mb-1">Dersler</legend>
+                <label class="flex items-center gap-3 p-3 min-h-[48px] rounded-xl bg-surface-container-low cursor-pointer has-[:checked]:bg-secondary-container/40">
+                    <input asp-for="AllCourses" id="allCourses" type="checkbox" class="w-4 h-4 accent-primary cursor-pointer" />
+                    <span class="flex-1 min-w-0">
+                        <span class="block font-body-md text-body-md text-on-surface">Tüm dersler</span>
+                        <span class="block font-body-sm text-body-sm text-on-surface-variant">Öğretmen bu öğrencilerin bütün derslerinden sorumlu olur.</span>
+                    </span>
+                </label>
+                <div id="courseList" class="flex flex-col gap-2">
+                    @foreach (var block in Model.Courses.GroupBy(c => c.Group?.Name ?? CourseGrouping.OtherLabel))
+                    {
+                        <p class="mt-1 font-label-md text-label-md text-on-surface-variant">@block.Key</p>
+                        @foreach (var c in block)
+                        {
+                            <label class="flex items-center gap-3 p-3 min-h-[48px] rounded-xl bg-surface-container-low cursor-pointer has-[:checked]:bg-secondary-container/40 has-[:checked]:ring-2 has-[:checked]:ring-primary">
+                                <input class="course-check w-4 h-4 accent-primary cursor-pointer" type="checkbox" name="CourseIds" value="@c.Value" checked="@Model.CourseIds.Contains(int.Parse(c.Value))" />
+                                <span class="font-body-md text-body-md text-on-surface">@c.Text</span>
+                            </label>
+                        }
+                    }
+                </div>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">Belirli dersleri seçmek için "Tüm dersler"in işaretini kaldır. Öğretmen yalnızca eşleştiği derslerde konu durumunu değiştirebilir ve onaylayabilir; diğer derslerin durumunu salt okunur görür.</p>
+            </fieldset>
+
+            <div class="flex flex-col-reverse sm:flex-row gap-3 pt-1">
+                <a asp-action="Index" class="h-12 px-6 inline-flex items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container font-label-lg text-label-lg transition-colors">Vazgeç</a>
+                <button type="submit" class="h-12 px-8 sm:flex-1 bg-primary hover:bg-on-primary-fixed-variant text-on-primary font-label-lg text-label-lg rounded-xl inline-flex items-center justify-center gap-2 shadow-sm transition-colors">
+                    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check</span><span>Eşleştirmeyi kaydet</span>
+                </button>
+            </div>
+        </form>
+    }
+</div>
+
+@section Scripts {
+    <script nonce="@Context.Items["CspNonce"]">
+        var search = document.getElementById('studentSearch');
+        var rows = document.querySelectorAll('.student-row');
+        if (search) {
+            search.addEventListener('input', function () {
+                var q = search.value.trim().toLocaleLowerCase('tr-TR');
+                rows.forEach(function (r) {
+                    r.style.display = r.getAttribute('data-name').indexOf(q) === -1 ? 'none' : '';
+                });
+            });
+        }
+        var allCourses = document.getElementById('allCourses');
+        var courseChecks = document.querySelectorAll('.course-check');
+        function syncCourses() {
+            courseChecks.forEach(function (c) { c.disabled = allCourses.checked; });
+        }
+        if (allCourses) { allCourses.addEventListener('change', syncCourses); syncCourses(); }
+        var selectAll = document.getElementById('selectAll');
+        if (selectAll) {
+            selectAll.addEventListener('click', function () {
+                var visible = Array.prototype.filter.call(rows, function (r) { return r.style.display !== 'none'; });
+                var boxes = visible.map(function (r) { return r.querySelector('.student-check'); });
+                var allChecked = boxes.every(function (b) { return b.checked; });
+                boxes.forEach(function (b) { b.checked = !allChecked; });
+                selectAll.textContent = allChecked ? 'Görünenleri seç' : 'Seçimi kaldır';
+            });
+        }
+    </script>
+}

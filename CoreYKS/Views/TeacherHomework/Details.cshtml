@@ -1,0 +1,79 @@
+@using CoreYKS.Infrastructure
+@using EntityLayer
+@model CoreYKS.Models.HomeworkDetailsViewModel
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = Model.Title;
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    var btn = "h-10 px-3 inline-flex items-center justify-center gap-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+    var now = Clock.Now;
+}
+
+<div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-5">
+    <div class="min-w-0">
+        <a asp-action="Index" class="font-label-md text-label-md text-primary hover:underline">Tüm ödevler</a>
+        <h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight">@Model.Title</h1>
+        <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-body-sm text-body-sm text-on-surface-variant">
+            <span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">event</span>Teslim: @Model.DueDate.ToString("d MMMM yyyy HH:mm", tr)</span>
+            @if (!string.IsNullOrEmpty(Model.TopicName)) { <span>@Model.TopicName</span> }
+            @if (Model.QuestionCount.HasValue) { <span>@Model.QuestionCount soru</span> }
+            @if (!string.IsNullOrEmpty(Model.Source)) { <span>@Model.Source</span> }
+            @if (!string.IsNullOrEmpty(Model.PageInfo)) { <span>@Model.PageInfo</span> }
+        </div>
+    </div>
+    @if (Model.IsCancelled)
+    {
+        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm shrink-0"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">cancel</span>İptal edildi</span>
+    }
+    else
+    {
+        <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" data-confirm="Ödev iptal edilsin mi? Öğrenciler artık görmeyecek.">
+            <button type="submit" class="@btn hover:text-error"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">cancel</span>İptal et</button>
+        </form>
+    }
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.Description))
+{
+    <p class="bg-surface-container-lowest rounded-xl shadow-sm p-4 sm:p-5 font-body-md text-body-md text-on-surface mb-5 max-w-3xl">@Model.Description</p>
+}
+
+@if (Model.HasAttachment)
+{
+    <a asp-controller="Files" asp-action="HomeworkAttachment" asp-route-id="@Model.Id" class="mb-5 inline-flex items-center gap-1.5 text-primary font-label-lg text-label-lg hover:underline min-h-[44px]">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">attach_file</span>Ödev eki
+    </a>
+}
+
+<section aria-labelledby="studentsTitle" class="max-w-3xl">
+    <h2 id="studentsTitle" class="font-headline-sm text-headline-sm text-on-surface mb-3">Öğrenciler</h2>
+    <ul class="bg-surface-container-lowest rounded-xl shadow-sm divide-y divide-surface-container">
+        @foreach (var r in Model.Rows)
+        {
+            var overdue = r.Status == HomeworkStatus.Pending && Model.DueDate < now;
+            var st = HomeworkLabels.Status(r.Status, overdue);
+            <li class="p-4 flex items-start gap-3">
+                <div class="flex-1 min-w-0">
+                    <div class="font-label-lg text-label-lg text-on-surface">@r.StudentName</div>
+                    <div class="mt-1 flex flex-wrap items-center gap-1.5 font-label-sm text-label-sm">
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full @st.Css"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">@st.Icon</span>@st.Text</span>
+                        @if (r.HasSubmission)
+                        {
+                            <span class="text-on-surface-variant">@r.SubmittedAt!.Value.ToString("d MMM HH:mm", tr)@(r.IsLate ? " · geç" : "")</span>
+                        }
+                        @if (r.Correct.HasValue)
+                        {
+                            <span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-green-100 text-green-800"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>@r.Correct</span>
+                            <span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-red-100 text-red-800"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">cancel</span>@r.Wrong</span>
+                            <span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">remove_circle</span>@r.Blank</span>
+                        }
+                    </div>
+                </div>
+                @if (r.HasSubmission)
+                {
+                    <a asp-action="Review" asp-route-id="@r.AssignmentId" class="@btn text-primary shrink-0"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">fact_check</span>@(HomeworkLabels.NeedsReview(r.Status) ? "İncele" : "Gör")</a>
+                }
+            </li>
+        }
+    </ul>
+</section>

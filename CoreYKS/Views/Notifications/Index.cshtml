@@ -1,0 +1,58 @@
+@model CoreYKS.Models.NotificationListViewModel
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Bildirimler";
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+}
+
+<div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-5">
+    <div>
+        <h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight">Bildirimler</h1>
+        <p class="font-body-md text-body-md text-on-surface-variant">@(Model.Unread > 0 ? Model.Unread + " okunmamış bildirim" : "Tüm bildirimler okundu")</p>
+    </div>
+    @if (Model.Unread > 0)
+    {
+        <form asp-action="MarkAllRead" method="post">
+            <button type="submit" class="h-11 px-5 rounded-xl text-primary hover:bg-surface-container font-label-lg text-label-lg inline-flex items-center justify-center gap-2 transition-colors">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">task_alt</span>Hepsini okundu yap
+            </button>
+        </form>
+    }
+</div>
+
+@if (!Model.Items.Any())
+{
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm p-10 text-center max-w-2xl">
+        <span class="material-symbols-outlined text-[40px] text-outline" aria-hidden="true">notifications</span>
+        <p class="font-headline-sm text-headline-sm text-on-surface mt-2">Henüz bildirimin yok</p>
+    </div>
+}
+else
+{
+    <ul class="max-w-2xl bg-surface-container-lowest rounded-xl shadow-sm divide-y divide-surface-container">
+        @foreach (var n in Model.Items)
+        {
+            <li>
+                <form asp-action="Open" asp-route-id="@n.Id" method="post">
+                    <button type="submit" class="w-full text-left p-4 flex items-start gap-3 hover:bg-surface-container-low transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl @(n.IsRead ? "" : "bg-secondary-container/20")">
+                        <span class="material-symbols-outlined text-[22px] mt-0.5 shrink-0 @(n.IsRead ? "text-outline" : "text-primary")" aria-hidden="true">@(n.IsRead ? "notifications" : "notifications_active")</span>
+                        <span class="flex-1 min-w-0">
+                            <span class="flex items-start justify-between gap-3">
+                                <span class="font-label-lg text-label-lg text-on-surface @(n.IsRead ? "" : "font-bold")">@n.Title</span>
+                                @if (!n.IsRead)
+                                {
+                                    <span class="px-2 py-0.5 rounded-full bg-primary text-on-primary font-label-sm text-label-sm shrink-0">Yeni</span>
+                                }
+                            </span>
+                            @if (!string.IsNullOrEmpty(n.Message))
+                            {
+                                <span class="block font-body-sm text-body-sm text-on-surface-variant mt-0.5">@n.Message</span>
+                            }
+                            <span class="block font-body-sm text-body-sm text-on-surface-variant mt-1">@n.CreatedAt.ToString("d MMM HH:mm", tr)</span>
+                        </span>
+                    </button>
+                </form>
+            </li>
+        }
+    </ul>
+}

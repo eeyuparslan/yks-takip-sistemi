@@ -1,0 +1,88 @@
+@model CoreYKS.Models.UserFormViewModel
+@{
+    Layout = "_AppLayout";
+    var isEdit = !string.IsNullOrEmpty(Model.Id);
+    ViewData["Title"] = isEdit ? "Kullanıcıyı düzenle" : "Yeni kullanıcı";
+    var inputClass = "w-full h-12 px-4 bg-surface-container-low focus:bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-xl outline-none transition-all focus:shadow-[0_0_0_3px_rgba(0,92,85,0.18)]";
+    var labelClass = "font-label-md text-label-md text-on-surface-variant font-medium";
+}
+
+<a asp-action="Users" class="inline-flex items-center gap-1 mb-3 min-h-[44px] text-on-surface-variant hover:text-primary font-label-md text-label-md transition-colors">
+    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>Kullanıcılara dön
+</a>
+
+<h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight mb-5">@ViewData["Title"]</h1>
+
+<div class="max-w-2xl">
+    <partial name="_AuthErrors" />
+
+    <form asp-action="@(isEdit ? "Edit" : "Create")" method="post" class="bg-surface-container-lowest rounded-xl shadow-sm p-5 sm:p-8 flex flex-col gap-5">
+        <input type="hidden" asp-for="Id" />
+
+        <div class="flex flex-col gap-1.5">
+            <label asp-for="FullName" class="@labelClass"></label>
+            <input asp-for="FullName" required autocomplete="off" class="@inputClass" />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+            <label asp-for="UserName" class="@labelClass"></label>
+            <input asp-for="UserName" required autocomplete="off" autocapitalize="none" spellcheck="false" class="@inputClass" />
+            @if (isEdit)
+            {
+                <p class="font-body-sm text-body-sm text-on-surface-variant">Değiştirirsen kullanıcı yeni adıyla giriş yapar.</p>
+            }
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+            <label asp-for="Email" class="@labelClass"></label>
+            <input asp-for="Email" type="email" autocomplete="off" class="@inputClass" />
+            <p class="font-body-sm text-body-sm text-on-surface-variant">Öğrenciler için zorunlu değil, kullanıcı adı yeterli.</p>
+        </div>
+
+        @if (isEdit)
+        {
+            <div class="flex flex-col gap-3 p-4 rounded-xl bg-surface-container-low">
+                <div class="flex flex-col gap-1.5">
+                    <label asp-for="NewPassword" class="@labelClass"></label>
+                    <input asp-for="NewPassword" type="text" autocomplete="new-password" placeholder="Boş bırakırsan şifre değişmez" class="@inputClass bg-surface-container-lowest" />
+                    <p class="font-body-sm text-body-sm text-on-surface-variant">En az 8 karakter ve en az bir rakam. Kullanıcının mevcut şifresi geçersiz olur.</p>
+                </div>
+                <label class="flex items-center gap-3 min-h-[44px] cursor-pointer">
+                    <input type="checkbox" name="MustChangePassword" value="true" class="w-4 h-4 accent-primary" checked="@Model.MustChangePassword" />
+                    <input type="hidden" name="MustChangePassword" value="false" />
+                    <span class="font-body-md text-body-md text-on-surface">İlk girişte şifresini değiştirmek zorunda olsun</span>
+                </label>
+            </div>
+        }
+
+        <fieldset class="flex flex-col gap-2">
+            <legend class="@labelClass mb-1">Roller</legend>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                @foreach (var role in Model.AllRoles)
+                {
+                    <label class="flex items-center gap-3 p-3 min-h-[48px] rounded-xl bg-surface-container-low cursor-pointer has-[:checked]:bg-secondary-container/40 has-[:checked]:ring-2 has-[:checked]:ring-primary transition-all">
+                        <input class="w-4 h-4 accent-primary cursor-pointer" type="checkbox" name="SelectedRoles"
+                               value="@role.Key" id="role_@role.Key" checked="@Model.SelectedRoles.Contains(role.Key)" />
+                        <span class="font-body-md text-body-md text-on-surface">@role.Value</span>
+                    </label>
+                }
+            </div>
+        </fieldset>
+
+        @if (!isEdit)
+        {
+            <div class="flex items-start gap-3 p-3.5 rounded-xl bg-secondary-container/30 text-on-secondary-container">
+                <span class="material-symbols-outlined text-[20px] text-primary shrink-0 mt-0.5" aria-hidden="true">info</span>
+                <p class="font-body-sm text-body-sm leading-relaxed">Kaydedince sistem rastgele bir <strong>geçici şifre</strong> üretir. Kullanıcı ilk girişte bu şifreyi değiştirmek zorundadır. Öğrenciyi öğretmenle <strong>Eşleştirme</strong> sayfasından eşleştirebilirsin.</p>
+            </div>
+        }
+
+        <div class="flex flex-col-reverse sm:flex-row gap-3 pt-1">
+            <a asp-action="Users" class="h-12 px-6 inline-flex items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container font-label-lg text-label-lg transition-colors">Vazgeç</a>
+            <button type="submit" class="h-12 px-8 sm:flex-1 bg-primary hover:bg-on-primary-fixed-variant text-on-primary font-label-lg text-label-lg rounded-xl inline-flex items-center justify-center gap-2 shadow-sm transition-colors">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check</span>
+                <span>Kaydet</span>
+            </button>
+        </div>
+    </form>
+</div>

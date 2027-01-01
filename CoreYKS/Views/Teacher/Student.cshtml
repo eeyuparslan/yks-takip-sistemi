@@ -1,0 +1,242 @@
+@using CoreYKS.Infrastructure
+@using EntityLayer
+@model CoreYKS.Models.TeacherStudentDetailViewModel
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = Model.FullName;
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    var inact = Labels.Inactivity(Model.DaysSince);
+    var initial = Model.FullName.Length > 0 ? Model.FullName.Substring(0, 1).ToUpper(tr) : "?";
+}
+
+<a asp-action="Students" class="inline-flex items-center gap-1 mb-3 min-h-[44px] text-on-surface-variant hover:text-primary font-label-md text-label-md transition-colors">
+    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>Öğrencilere dön
+</a>
+
+@if (TempData["TempUser"] is string tempUser && TempData["TempPass"] is string tempPass)
+{
+    <div class="mb-5 p-4 rounded-xl bg-amber-50 text-amber-900 border border-amber-200" role="status">
+        <div class="flex items-start gap-3">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">key</span>
+            <div class="flex-1 min-w-0">
+                <p class="font-label-lg text-label-lg">Geçici şifre oluşturuldu</p>
+                <p class="font-body-sm text-body-sm mb-2">Bu şifre bir daha gösterilmeyecek. Şimdi kopyalayıp öğrenciye ilet; ilk girişte değiştirmek zorunda kalacak.</p>
+                <div class="font-body-md text-body-md">Kullanıcı adı: <code id="tempUser" class="font-semibold">@tempUser</code></div>
+                <div class="font-body-md text-body-md">Geçici şifre: <code id="tempPass" class="text-lg font-bold tracking-wide">@tempPass</code></div>
+            </div>
+            <button type="button" id="copyCred" class="h-10 px-3 inline-flex items-center gap-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 font-label-md text-label-md transition-colors shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">content_copy</span><span id="copyLabel">Kopyala</span>
+            </button>
+        </div>
+    </div>
+}
+
+<section class="bg-surface-container-lowest rounded-xl shadow-sm p-5 sm:p-6 mb-5">
+    <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+        <div class="flex items-center gap-4 flex-1 min-w-0">
+            <div class="w-14 h-14 rounded-full bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center text-xl font-bold shrink-0" aria-hidden="true">@initial</div>
+            <div class="min-w-0">
+                <h1 class="font-headline-md text-headline-md font-bold text-on-surface truncate">@Model.FullName</h1>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">@Model.UserName</p>
+            </div>
+        </div>
+        <a asp-action="StudentReport" asp-route-id="@Model.StudentId" class="h-11 px-4 inline-flex items-center gap-1.5 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant font-label-md text-label-md transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">description</span>Rapor
+        </a>
+        <form asp-action="ResetPassword" method="post" data-confirm="Bu öğrenci için yeni geçici şifre üretilsin mi? Eski şifresi geçersiz olur.">
+            <input type="hidden" name="studentId" value="@Model.StudentId" />
+            <button type="submit" class="h-11 px-4 inline-flex items-center gap-1.5 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant font-label-md text-label-md transition-colors">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">lock_reset</span>Geçici şifre ver
+            </button>
+        </form>
+    </div>
+
+    <div class="mt-4 flex flex-wrap items-center gap-1.5 font-label-md text-label-md">
+        @if (Model.IsActive)
+        {
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-green-100 text-green-800"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">check_circle</span>Aktif</span>
+        }
+        else
+        {
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">block</span>Pasif hesap</span>
+        }
+        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full @inact.Css"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">@inact.Icon</span>@inact.Text</span>
+    </div>
+
+    <div class="mt-4 grid grid-cols-2 gap-3 max-w-md">
+        <div class="rounded-xl bg-surface-container-low p-3"><div class="font-label-md text-label-md text-on-surface-variant">Haftalık soru</div><div class="text-[24px] leading-none font-bold text-on-surface mt-1">@Model.WeekTotal@if (Model.WeeklyGoal.HasValue) { <span class="text-base font-medium text-on-surface-variant"> / @Model.WeeklyGoal hedef</span> }</div></div>
+        <div class="rounded-xl bg-surface-container-low p-3"><div class="font-label-md text-label-md text-on-surface-variant">Son giriş</div><div class="text-[18px] leading-tight font-bold text-on-surface mt-1.5">@(Model.LastEntry.HasValue ? Model.LastEntry.Value.ToString("d MMM yyyy", tr) : "—")</div></div>
+    </div>
+</section>
+
+<h2 class="font-headline-sm text-headline-sm text-on-surface mb-3">Denemeler</h2>
+@if (!Model.Exams.Any())
+{
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm p-6 text-center font-body-md text-body-md text-on-surface-variant mb-8">Henüz deneme sonucu girilmemiş.</div>
+}
+else
+{
+    var recentExams = Model.Exams.TakeLast(5).ToList();
+    var lastExam = recentExams.Last();
+    decimal? examChange = recentExams.Count > 1 ? (decimal?)(lastExam.Net - recentExams[^2].Net) : null;
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-8">
+        <section class="bg-surface-container-lowest rounded-xl shadow-sm p-5" aria-label="Son deneme netleri">
+            <div class="flex items-end justify-between gap-3 mb-2">
+                <div>
+                    <div class="font-body-sm text-body-sm text-on-surface-variant">Son deneme neti</div>
+                    <div class="text-[28px] leading-none font-bold text-on-surface">@lastExam.Net.ToString("0.00", tr)</div>
+                </div>
+                @if (examChange.HasValue)
+                {
+                    <partial name="_NetChange" model="examChange" />
+                }
+            </div>
+            <partial name="_NetChart" model="@(new CoreYKS.Models.NetChartModel { Points = recentExams })" />
+        </section>
+        <section class="bg-surface-container-lowest rounded-xl shadow-sm" aria-label="Deneme listesi">
+            <ul class="divide-y divide-surface-container">
+                @foreach (var ex in Model.Exams.OrderByDescending(x => x.Date).ThenByDescending(x => x.ExamId).Take(8))
+                {
+                    <li class="px-4 py-3 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="font-label-lg text-label-lg text-on-surface truncate">@ex.Name</div>
+                            <div class="font-body-sm text-body-sm text-on-surface-variant">@ex.Date.ToString("d MMM yyyy", tr)@(ex.SectionsEntered < ex.SectionsTotal ? " · " + ex.SectionsEntered + "/" + ex.SectionsTotal + " ders" : "")</div>
+                        </div>
+                        <div class="font-label-lg text-label-lg text-on-surface shrink-0">@ex.Net.ToString("0.00", tr) net</div>
+                    </li>
+                }
+            </ul>
+        </section>
+    </div>
+}
+
+<div class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-3">
+    <h2 class="font-headline-sm text-headline-sm text-on-surface">Konu durumları</h2>
+    @if (Model.PendingVerification > 0)
+    {
+        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-label-sm text-label-sm"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">schedule</span>@Model.PendingVerification konu onay bekliyor</span>
+    }
+</div>
+@if (!Model.AllCourseOptions.Any())
+{
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm p-8 text-center mb-5">
+        <span class="material-symbols-outlined text-[40px] text-outline" aria-hidden="true">account_tree</span>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-2">Henüz konu eklenmemiş.</p>
+    </div>
+}
+else
+{
+    @* Önce ders seçilir; varsayılan öğretmenin kendi dersidir. Seçilen dersin konuları aşağıda görünür. *@
+    <partial name="_CoursePicker" model="@(new CoreYKS.Models.CoursePickerModel
+    {
+        Action = "Student", Controller = "Teacher", ParamName = "course", SelectedId = Model.SelectedCourseId,
+        RouteValues = new Dictionary<string, string?> { ["id"] = Model.StudentId },
+        PinnedLabel = "Sorumlu olduğum dersler",
+        Items = Model.AllCourseOptions.Select(c => new CoreYKS.Models.CoursePickerItem { Id = c.Id, Name = c.Name, ExamType = c.ExamType, GroupName = c.GroupName, Pinned = c.Mine, Hint = c.Mine ? null : "yalnızca görüntüleme" }).ToList()
+    })" />
+
+    @if (Model.SelectedCourse is { } cur)
+    {
+        var returnBase = Url.Action("Student", "Teacher", new { id = Model.StudentId, course = cur.CourseId });
+        <p class="mb-2 font-label-md text-label-md text-on-surface-variant">@cur.GroupLabel</p>
+        <section class="bg-surface-container-lowest rounded-xl shadow-sm mb-8" aria-label="@cur.Label">
+            <h3 class="px-4 pt-4 pb-1 font-label-lg text-label-lg text-on-surface">@cur.ShortLabel</h3>
+            @if (cur.ReadOnly)
+            {
+                <p class="px-4 pb-2 font-body-sm text-body-sm text-on-surface-variant">Bu dersin öğretmeni olarak eşleşmedin: durumları görebilirsin, ancak değiştiremez veya onaylayamazsın.</p>
+            }
+            <ul class="divide-y divide-surface-container">
+                @foreach (var t in cur.Topics)
+                {
+                    <li id="topic-@t.TopicId" class="px-4 py-3 flex flex-col gap-2 scroll-mt-20">
+                        <div>
+                            <div class="font-label-lg text-label-lg text-on-surface">@t.Name</div>
+                            <div class="font-body-sm text-body-sm text-on-surface-variant">
+                                @(t.Solved > 0 ? t.Solved + " soru" + (t.SuccessRate.HasValue ? " · %" + t.SuccessRate + " doğru" : "") : "Henüz soru çözülmedi")@(t.LastStudiedAt.HasValue ? " · Son çalışma: " + t.LastStudiedAt.Value.ToString("d MMM", tr) : "")
+                            </div>
+                        </div>
+                        @if (cur.ReadOnly)
+                        {
+                            <div class="flex flex-wrap items-center gap-1.5 font-label-sm text-label-sm">
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant">@Labels.Progress(t.Status)</span>
+                                @if (t.Status == TopicProgress.Completed)
+                                {
+                                    if (t.Verified)
+                                    {
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-green-100 text-green-800"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">task_alt</span>Öğretmen onayladı</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">schedule</span>Onay bekliyor</span>
+                                    }
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <partial name="_TopicVerifyBadge" model="@(new CoreYKS.Models.VerifyBadgeModel { Status = t.Status, Verified = t.Verified, ForTeacher = true, TopicId = t.TopicId, StudentId = Model.StudentId, ReturnUrl = returnBase + "#topic-" + t.TopicId })" />
+                            <partial name="_TopicStatusControl" model="@(new CoreYKS.Models.StatusControlModel { Controller = "Teacher", Action = "SetTopicStatus", TopicId = t.TopicId, StudentId = Model.StudentId, Status = t.Status, ReturnUrl = returnBase + "#topic-" + t.TopicId })" />
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+}
+
+<h2 class="font-headline-sm text-headline-sm text-on-surface mb-3">Son girişler</h2>
+@if (!Model.Entries.Any())
+{
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm p-6 text-center font-body-md text-body-md text-on-surface-variant">Henüz giriş yok.</div>
+}
+else
+{
+    <ul class="bg-surface-container-lowest rounded-xl shadow-sm divide-y divide-surface-container">
+        @foreach (var e in Model.Entries)
+        {
+            <li class="p-4">
+                <div class="flex items-center justify-between gap-3">
+                    <span class="font-label-lg text-label-lg text-on-surface">@e.TopicName</span>
+                    <span class="font-body-sm text-body-sm text-on-surface-variant shrink-0">@e.Date.ToString("d MMM", tr)</span>
+                </div>
+                <div class="font-body-sm text-body-sm text-on-surface-variant">@e.CourseName@(string.IsNullOrEmpty(e.Source) ? "" : " · " + e.Source)@(e.DurationMinutes.HasValue ? " · " + e.DurationMinutes + " dk" : "")</div>
+                <div class="mt-1.5 flex flex-wrap gap-1.5 font-label-sm text-label-sm">
+                    <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">@e.Total soru</span>
+                    @if (e.HasDetail)
+                    {
+                        <span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-green-100 text-green-800"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>@e.Correct</span>
+                        <span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-red-100 text-red-800"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">cancel</span>@e.Wrong</span>
+                        <span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">remove_circle</span>@e.Blank</span>
+                    }
+                </div>
+                @if (!string.IsNullOrEmpty(e.PageInfo) || e.Difficulty.HasValue || !string.IsNullOrEmpty(e.MistakeReason))
+                {
+                    <div class="mt-1.5 flex flex-wrap gap-1.5 font-label-sm text-label-sm">
+                        @if (!string.IsNullOrEmpty(e.PageInfo)) { <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">@e.PageInfo</span> }
+                        @if (e.Difficulty.HasValue) { <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-secondary-container/50 text-on-secondary-container">@Labels.Difficulty(e.Difficulty)</span> }
+                        @if (!string.IsNullOrEmpty(e.MistakeReason)) { <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">Yanlış nedeni: @e.MistakeReason</span> }
+                    </div>
+                }
+                @if (!string.IsNullOrEmpty(e.Note))
+                {
+                    <p class="mt-1.5 font-body-sm text-body-sm text-on-surface-variant">Not: @e.Note</p>
+                }
+            </li>
+        }
+    </ul>
+}
+
+@section Scripts {
+    <script nonce="@Context.Items["CspNonce"]">
+        var copyBtn = document.getElementById('copyCred');
+        if (copyBtn) {
+            copyBtn.addEventListener('click', function () {
+                var text = 'Kullanıcı adı: ' + document.getElementById('tempUser').textContent +
+                           '\nGeçici şifre: ' + document.getElementById('tempPass').textContent;
+                var label = document.getElementById('copyLabel');
+                navigator.clipboard.writeText(text).then(function () { label.textContent = 'Kopyalandı'; },
+                                                         function () { label.textContent = 'Kopyalanamadı'; });
+            });
+        }
+    </script>
+}

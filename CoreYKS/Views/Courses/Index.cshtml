@@ -1,0 +1,63 @@
+@model CoreYKS.Models.CourseListViewModel
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Dersler";
+    var btn = "h-10 px-3 inline-flex items-center justify-center gap-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+}
+
+<div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-5">
+    <div>
+        <h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight">Ders Yönetimi</h1>
+        <p class="font-body-md text-body-md text-on-surface-variant">Sistemde tanımlı dersler. Her dersin konuları Konu Listesi'nde yönetilir.</p>
+    </div>
+    <a asp-action="Create"
+       class="h-11 px-5 bg-primary hover:bg-on-primary-fixed-variant text-on-primary font-label-lg text-label-lg rounded-xl inline-flex items-center justify-center gap-2 shadow-sm transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+        <span>Yeni ders ekle</span>
+    </a>
+</div>
+
+@if (!Model.Items.Any())
+{
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm p-10 text-center">
+        <span class="material-symbols-outlined text-[40px] text-outline" aria-hidden="true">menu_book</span>
+        <p class="font-headline-sm text-headline-sm text-on-surface mt-2">Henüz ders yok</p>
+        <a asp-action="Create" class="inline-block mt-3 text-primary font-label-lg text-label-lg hover:underline">İlk dersi ekle</a>
+    </div>
+}
+else
+{
+    @foreach (var block in CourseGrouping.Group(Model.Items, c => c.ExamType, c => c.GroupName, c => c.Name))
+    {
+    <h2 class="mt-2 mb-3 font-label-lg text-label-lg text-on-surface-variant">@block.Label</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mb-6">
+        @foreach (var c in block.Items)
+        {
+            <div class="bg-surface-container-lowest rounded-xl shadow-sm p-5 flex flex-col gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-secondary-container/40 text-primary flex items-center justify-center shrink-0" aria-hidden="true">
+                        <span class="material-symbols-outlined text-[24px]">menu_book</span>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 class="font-headline-sm text-headline-sm text-on-surface truncate">@c.Name</h3>
+                        <p class="font-body-sm text-body-sm text-on-surface-variant">@c.TopicCount konu</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1 pt-3 border-t border-surface-container">
+                    <a asp-controller="Curriculum" asp-action="Index" asp-route-courseId="@c.Id" class="@btn text-primary">
+                        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">account_tree</span>Konu listesi
+                    </a>
+                    <a asp-action="Edit" asp-route-id="@c.Id" class="@btn">
+                        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">edit</span>Düzenle
+                    </a>
+                    <form asp-action="Delete" asp-route-id="@c.Id" method="post" data-confirm="Ders silinsin mi? Bu işlem geri alınamaz.">
+                        <button type="submit" class="@btn hover:text-error">
+                            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>Sil
+                        </button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+    }
+}

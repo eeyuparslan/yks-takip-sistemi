@@ -1,0 +1,113 @@
+@using CoreYKS.Infrastructure
+@using EntityLayer
+@model CoreYKS.Models.StudentHomeworkListViewModel
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Ödevlerim";
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    var now = Clock.Now;
+    var isEmpty = !Model.Open.Any() && !Model.Waiting.Any() && !Model.Done.Any();
+}
+
+<h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight mb-1">Ödevlerim</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mb-5">Öğretmeninin verdiği ödevler.</p>
+
+@if (isEmpty)
+{
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm p-10 text-center max-w-2xl">
+        <span class="material-symbols-outlined text-[40px] text-outline" aria-hidden="true">assignment</span>
+        <p class="font-headline-sm text-headline-sm text-on-surface mt-2">Henüz ödevin yok</p>
+    </div>
+}
+else
+{
+    <div class="max-w-2xl flex flex-col gap-6">
+
+        <section aria-labelledby="openTitle">
+            <h2 id="openTitle" class="font-headline-sm text-headline-sm text-on-surface mb-3">Yapılacaklar</h2>
+            @if (!Model.Open.Any())
+            {
+                <div class="bg-surface-container-lowest rounded-xl shadow-sm p-6 text-center font-body-md text-body-md text-on-surface-variant">Yapılacak ödevin yok.</div>
+            }
+            else
+            {
+                <ul class="flex flex-col gap-3">
+                    @foreach (var h in Model.Open)
+                    {
+                        var overdue = h.DueDate < now;
+                        var st = HomeworkLabels.Status(h.Status, overdue);
+                        <li class="bg-surface-container-lowest rounded-xl shadow-sm p-4 sm:p-5">
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="min-w-0">
+                                    <div class="font-label-lg text-label-lg text-on-surface">@h.Title</div>
+                                    <div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+                                        @(h.QuestionCount.HasValue ? h.QuestionCount + " soru · " : "")@(string.IsNullOrEmpty(h.TopicName) ? "" : h.TopicName + " · ")Teslim: @h.DueDate.ToString("d MMM HH:mm", tr)
+                                    </div>
+                                    @if (!string.IsNullOrEmpty(h.Source) || !string.IsNullOrEmpty(h.PageInfo))
+                                    {
+                                        <div class="font-body-sm text-body-sm text-on-surface-variant">@h.Source @h.PageInfo</div>
+                                    }
+                                </div>
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-label-sm text-label-sm shrink-0 @st.Css"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">@st.Icon</span>@st.Text</span>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(h.TeacherComment) && h.Status != HomeworkStatus.Pending)
+                            {
+                                <p class="mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 font-body-sm text-body-sm text-on-surface"><span class="font-bold">Öğretmenin notu:</span> @h.TeacherComment</p>
+                            }
+                            <a asp-action="Submit" asp-route-id="@h.AssignmentId"
+                               class="mt-3 h-11 w-full bg-primary hover:bg-on-primary-fixed-variant text-on-primary font-label-lg text-label-lg rounded-xl inline-flex items-center justify-center gap-2 shadow-sm transition-colors">
+                                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">edit_note</span>@(h.Status == HomeworkStatus.Pending ? "Teslim et" : "Yeniden teslim et")
+                            </a>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+
+        @if (Model.Waiting.Any())
+        {
+            <section aria-labelledby="waitTitle">
+                <h2 id="waitTitle" class="font-headline-sm text-headline-sm text-on-surface mb-3">İncelenmeyi bekleyenler</h2>
+                <ul class="bg-surface-container-lowest rounded-xl shadow-sm divide-y divide-surface-container">
+                    @foreach (var h in Model.Waiting)
+                    {
+                        var st = HomeworkLabels.Status(h.Status);
+                        <li class="p-4 flex items-center gap-3">
+                            <div class="flex-1 min-w-0">
+                                <div class="font-label-lg text-label-lg text-on-surface truncate">@h.Title</div>
+                                <div class="font-body-sm text-body-sm text-on-surface-variant">Teslim tarihi: @h.DueDate.ToString("d MMM HH:mm", tr)</div>
+                            </div>
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-label-sm text-label-sm shrink-0 @st.Css"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">@st.Icon</span>@st.Text</span>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+
+        @if (Model.Done.Any())
+        {
+            <section aria-labelledby="doneTitle">
+                <h2 id="doneTitle" class="font-headline-sm text-headline-sm text-on-surface mb-3">Onaylananlar</h2>
+                <ul class="bg-surface-container-lowest rounded-xl shadow-sm divide-y divide-surface-container">
+                    @foreach (var h in Model.Done)
+                    {
+                        var st = HomeworkLabels.Status(h.Status);
+                        <li class="p-4">
+                            <div class="flex items-center gap-3">
+                                <div class="flex-1 min-w-0">
+                                    <div class="font-label-lg text-label-lg text-on-surface truncate">@h.Title</div>
+                                    <div class="font-body-sm text-body-sm text-on-surface-variant">@h.DueDate.ToString("d MMM", tr)@(h.Score.HasValue ? " · Puan: " + h.Score.Value.ToString("0.##", tr) : "")</div>
+                                </div>
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-label-sm text-label-sm shrink-0 @st.Css"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">@st.Icon</span>@st.Text</span>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(h.TeacherComment))
+                            {
+                                <p class="mt-2 font-body-sm text-body-sm text-on-surface-variant">@h.TeacherComment</p>
+                            }
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+    </div>
+}

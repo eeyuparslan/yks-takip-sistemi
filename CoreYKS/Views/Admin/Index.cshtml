@@ -1,0 +1,117 @@
+@model CoreYKS.Models.AdminDashboardViewModel
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Genel İzleme";
+
+    var stats = new (string Label, string Icon, int Count, string? Note)[]
+    {
+        ("Öğrenci", "school", Model.StudentCount, null),
+        ("Öğretmen", "groups", Model.TeacherCount, null),
+        ("Öğretmeni olmayan öğrenci", "person_off", Model.UnassignedStudentCount, null),
+        ("Aktif kullanıcı", "verified_user", Model.ActiveUserCount, Model.InactiveUserCount > 0 ? Model.InactiveUserCount + " pasif hesap" : null),
+    };
+}
+
+<div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-6">
+    <div>
+        <h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight">Genel İzleme</h1>
+        <p class="font-body-md text-body-md text-on-surface-variant">Sistemdeki kullanıcıların ve işlemlerin özeti.</p>
+    </div>
+    <a asp-action="Create"
+       class="h-11 px-5 bg-primary hover:bg-on-primary-fixed-variant text-on-primary font-label-lg text-label-lg rounded-xl inline-flex items-center justify-center gap-2 shadow-sm transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person_add</span>
+        <span>Yeni kullanıcı ekle</span>
+    </a>
+</div>
+
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+    @foreach (var s in stats)
+    {
+        <div class="bg-surface-container-lowest rounded-xl shadow-sm p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-3 gap-2">
+                <span class="font-label-md text-label-md text-on-surface-variant">@s.Label</span>
+                <span class="w-9 h-9 rounded-lg bg-secondary-container/40 text-primary flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">@s.Icon</span>
+                </span>
+            </div>
+            <div class="text-[32px] leading-none font-bold text-on-surface">@s.Count</div>
+            @if (s.Note != null)
+            {
+                <div class="font-body-sm text-body-sm text-on-surface-variant mt-2">@s.Note</div>
+            }
+        </div>
+    }
+</div>
+
+@if (Model.UnassignedStudentCount > 0)
+{
+    <div class="mb-6 flex items-start gap-3 p-4 rounded-xl bg-amber-50 text-amber-900 border border-amber-200" role="status">
+        <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">info</span>
+        <p class="font-body-md text-body-md">@Model.UnassignedStudentCount öğrencinin henüz öğretmeni yok.
+            <a asp-controller="TeacherStudents" asp-action="Index" class="font-semibold underline">Eşleştirme sayfasına git</a></p>
+    </div>
+}
+
+@if (Model.LatestExam is { } ex)
+{
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    <section class="bg-surface-container-lowest rounded-xl shadow-sm p-5 sm:p-6 mb-6" aria-labelledby="examTitle">
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-3">
+            <div>
+                <h2 id="examTitle" class="font-headline-sm text-headline-sm text-on-surface">Son deneme</h2>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">@ex.Name · @ex.Date.ToString("d MMMM yyyy", tr)</p>
+            </div>
+            <a asp-controller="Exams" asp-action="Details" asp-route-id="@ex.ExamId" class="h-10 px-4 inline-flex items-center justify-center gap-1.5 rounded-xl bg-secondary-container/50 hover:bg-secondary-container text-on-secondary-container font-label-md text-label-md transition-colors">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">fact_check</span>Katılım durumları
+            </a>
+        </div>
+        <div class="flex flex-wrap gap-1.5 font-label-sm text-label-sm">
+            @foreach (var item in new[] { (EntityLayer.AttendanceStatus.Attended, ex.Attended), (EntityLayer.AttendanceStatus.NotAttended, ex.NotAttended), (EntityLayer.AttendanceStatus.Excused, ex.Excused), (EntityLayer.AttendanceStatus.Unknown, ex.Unknown) })
+            {
+                var l = BusinessLayer.Services.Labels.Attendance(item.Item1);
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full @l.Css"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">@l.Icon</span>@l.Text: @item.Item2</span>
+            }
+            @if (ex.Missing > 0)
+            {
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">pending_actions</span>Sonucu eksik: @ex.Missing</span>
+            }
+        </div>
+    </section>
+}
+else
+{
+    <section class="bg-surface-container-lowest rounded-xl shadow-sm p-5 sm:p-6 mb-6">
+        <h2 class="font-headline-sm text-headline-sm text-on-surface mb-1">Son deneme</h2>
+        <p class="font-body-md text-body-md text-on-surface-variant">Henüz deneme tanımlanmamış. <a asp-controller="Exams" asp-action="Create" class="text-primary font-semibold hover:underline">Deneme tanımla</a></p>
+    </section>
+}
+
+<section class="bg-surface-container-lowest rounded-xl shadow-sm p-5 sm:p-6" aria-labelledby="logsTitle">
+    <h2 id="logsTitle" class="font-headline-sm text-headline-sm text-on-surface mb-1">Son işlemler</h2>
+    <p class="font-body-sm text-body-sm text-on-surface-variant mb-4">Yönetici işlem kayıtları</p>
+    @if (Model.RecentLogs.Count == 0)
+    {
+        <p class="font-body-md text-body-md text-on-surface-variant">Henüz kayıtlı işlem yok.</p>
+    }
+    else
+    {
+        <ul class="divide-y divide-surface-container">
+            @foreach (var l in Model.RecentLogs)
+            {
+                <li class="py-3 flex items-start gap-3">
+                    <span class="w-8 h-8 rounded-full bg-surface-container text-on-surface-variant flex items-center justify-center shrink-0">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">history</span>
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <div class="font-label-lg text-label-lg text-on-surface">@BusinessLayer.Services.AuditText.Describe(l.Action)</div>
+                        @if (!string.IsNullOrWhiteSpace(l.Details))
+                        {
+                            <div class="font-body-sm text-body-sm text-on-surface-variant truncate">@l.Details</div>
+                        }
+                        <div class="font-label-sm text-label-sm text-outline mt-0.5">@l.ActorName · @l.At.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</div>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+</section>

@@ -1,0 +1,38 @@
+@model CoreYKS.Models.CoursePickerModel
+@{
+    var pinned = Model.Items.Where(i => i.Pinned).OrderBy(i => CourseGrouping.SortKey(i.ExamType, i.GroupName, i.Name), CourseGrouping.Comparer).ToList();
+    var rest = Model.Items.Where(i => !i.Pinned).ToList();
+    string Text(CoreYKS.Models.CoursePickerItem i) => CourseGrouping.ShortName(i.Name, i.ExamType) + (string.IsNullOrEmpty(i.Hint) ? "" : " (" + i.Hint + ")");
+}
+@* Önce ders seçilir; seçim değişince sayfa o dersin konularıyla yenilenir *@
+<form method="get" action="@Url.Action(Model.Action, Model.Controller, Model.RouteValues.ToDictionary(k => k.Key, k => (object?)k.Value))" class="mb-4 max-w-xl">
+    <label for="coursePicker" class="block mb-1.5 font-label-md text-label-md text-on-surface-variant">@Model.Label</label>
+    <div class="flex gap-2">
+        <select id="coursePicker" name="@Model.ParamName" data-autosubmit
+                class="flex-1 min-w-0 h-12 px-3 bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-xl shadow-sm outline-none focus:shadow-[0_0_0_3px_rgba(0,92,85,0.18)]">
+            @if (Model.SelectedId is null)
+            {
+                <option value="" selected>Ders seç…</option>
+            }
+            @if (pinned.Any())
+            {
+                <optgroup label="@Model.PinnedLabel">
+                    @foreach (var i in pinned)
+                    {
+                        <option value="@i.Id" selected="@(Model.SelectedId == i.Id)">@Text(i)</option>
+                    }
+                </optgroup>
+            }
+            @foreach (var block in CourseGrouping.Group(rest, x => x.ExamType, x => x.GroupName, x => x.Name))
+            {
+                <optgroup label="@block.Label">
+                    @foreach (var i in block.Items)
+                    {
+                        <option value="@i.Id" selected="@(Model.SelectedId == i.Id)">@Text(i)</option>
+                    }
+                </optgroup>
+            }
+        </select>
+        <noscript><button type="submit" class="h-12 px-4 bg-primary text-on-primary font-label-md text-label-md rounded-xl">Göster</button></noscript>
+    </div>
+</form>

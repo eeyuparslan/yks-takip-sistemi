@@ -1,0 +1,147 @@
+@using CoreYKS.Infrastructure
+@model CoreYKS.Models.TeacherStudentsViewModel
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Öğrenciler";
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    var fieldClass = "w-full h-11 px-3 bg-surface-container-low focus:bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-xl outline-none transition-all focus:shadow-[0_0_0_3px_rgba(0,92,85,0.18)]";
+    var pageLink = "min-w-[40px] h-10 px-3 inline-flex items-center justify-center rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container transition-colors";
+    var firstItem = Model.TotalCount == 0 ? 0 : (Model.Page - 1) * Model.PageSize + 1;
+    var lastItem = Math.Min(Model.Page * Model.PageSize, Model.TotalCount);
+}
+
+<div class="mb-5">
+    <h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight">Öğrenciler</h1>
+    <p class="font-body-md text-body-md text-on-surface-variant">Seninle eşleşen öğrenciler, son giriş ve haftalık çalışma durumları.</p>
+</div>
+
+<form method="get" asp-action="Students" class="bg-surface-container-lowest rounded-xl shadow-sm p-4 mb-5 grid grid-cols-1 md:grid-cols-12 gap-3">
+    <div class="md:col-span-5 relative flex items-center">
+        <span class="material-symbols-outlined absolute left-3 text-outline text-[20px] pointer-events-none" aria-hidden="true">search</span>
+        <input type="search" name="search" value="@Model.Search" aria-label="Öğrenci ara" placeholder="Ad veya kullanıcı adı ara" class="@fieldClass pl-10" />
+    </div>
+    <div class="md:col-span-5">
+        <select name="inactiveDays" aria-label="Giriş durumu" class="@fieldClass">
+            <option value="">Tüm öğrenciler</option>
+            @foreach (var d in new[] { 3, 5, 7, 14 })
+            {
+                <option value="@d" selected="@(Model.InactiveDays == d)">@d+ gündür giriş yapmayanlar</option>
+            }
+        </select>
+    </div>
+    <div class="md:col-span-2 flex gap-2">
+        <button type="submit" class="flex-1 h-11 px-4 bg-secondary-container/50 hover:bg-secondary-container text-on-secondary-container font-label-lg text-label-lg rounded-xl transition-colors">Filtrele</button>
+        @if (Model.Filtered)
+        {
+            <a asp-action="Students" aria-label="Filtreleri temizle" title="Filtreleri temizle" class="w-11 h-11 inline-flex items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container transition-colors">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">filter_alt_off</span>
+            </a>
+        }
+    </div>
+</form>
+
+@if (!Model.Items.Any())
+{
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm p-10 text-center">
+        <span class="material-symbols-outlined text-[40px] text-outline" aria-hidden="true">person_search</span>
+        <p class="font-headline-sm text-headline-sm text-on-surface mt-2">Öğrenci bulunamadı</p>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">@(Model.Filtered ? "Filtrelere uyan öğrenci yok." : "Henüz sana öğrenci eşleştirilmemiş.")</p>
+    </div>
+}
+else
+{
+    @* Masaüstü / tablet: tablo *@
+    <div class="hidden md:block bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+        <table class="w-full text-left">
+            <thead class="bg-surface-container-low">
+                <tr class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wide">
+                    <th scope="col" class="px-4 py-3">Öğrenci</th>
+                    <th scope="col" class="px-4 py-3">Son giriş</th>
+                    <th scope="col" class="px-4 py-3 text-right">Haftalık soru</th>
+                    <th scope="col" class="px-4 py-3 text-right">Son deneme</th>
+                    <th scope="col" class="px-4 py-3 text-right">Bekleyen ödev</th>
+                    <th scope="col" class="px-4 py-3"><span class="sr-only">Detay</span></th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-surface-container">
+                @foreach (var r in Model.Items)
+                {
+                    var inact = Labels.Inactivity(r.DaysSince);
+                    <tr class="hover:bg-surface-container-low/60 transition-colors">
+                        <td class="px-4 py-3">
+                            <a asp-action="Student" asp-route-id="@r.Id" class="font-label-lg text-label-lg text-on-surface hover:text-primary">@r.FullName</a>
+                            <div class="font-body-sm text-body-sm text-on-surface-variant">@r.UserName@(r.IsActive ? "" : " · Pasif hesap")</div>
+                        </td>
+                        <td class="px-4 py-3">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-label-sm text-label-sm @inact.Css"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">@inact.Icon</span>@inact.Text</span>
+                            @if (r.LastEntry.HasValue)
+                            {
+                                <div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">@r.LastEntry.Value.ToString("d MMM", tr)</div>
+                            }
+                            @if (r.PendingVerification > 0)
+                            {
+                                <div class="mt-1"><span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-label-sm text-label-sm"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">schedule</span>@r.PendingVerification konu onay bekliyor</span></div>
+                            }
+                        </td>
+                        <td class="px-4 py-3 text-right font-label-lg text-label-lg">@r.WeekTotal</td>
+                        <td class="px-4 py-3 text-right">@(r.LastExamNet.HasValue ? r.LastExamNet.Value.ToString("0.00", tr) : "—")</td>
+                        <td class="px-4 py-3 text-right font-label-lg text-label-lg">@r.PendingHomework</td>
+                        <td class="px-4 py-3 text-right">
+                            <a asp-action="Student" asp-route-id="@r.Id" class="w-10 h-10 inline-flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors" aria-label="@r.FullName detayı" title="Detay">
+                                <span class="material-symbols-outlined text-[22px]" aria-hidden="true">chevron_right</span>
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @* Telefon: kart görünümü *@
+    <ul class="md:hidden flex flex-col gap-3">
+        @foreach (var r in Model.Items)
+        {
+            var inact = Labels.Inactivity(r.DaysSince);
+            <li>
+                <a asp-action="Student" asp-route-id="@r.Id" class="block bg-surface-container-lowest rounded-xl shadow-sm p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="font-label-lg text-label-lg text-on-surface">@r.FullName</div>
+                            <div class="font-body-sm text-body-sm text-on-surface-variant">@r.UserName@(r.IsActive ? "" : " · Pasif hesap")</div>
+                        </div>
+                        <span class="material-symbols-outlined text-on-surface-variant shrink-0" aria-hidden="true">chevron_right</span>
+                    </div>
+                    <div class="mt-2"><span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-label-sm text-label-sm @inact.Css"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">@inact.Icon</span>@inact.Text</span>@if (r.PendingVerification > 0) { <span class="ml-1.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 font-label-sm text-label-sm"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">schedule</span>@r.PendingVerification konu onay bekliyor</span> }</div>
+                    <div class="mt-3 grid grid-cols-3 gap-2 text-center">
+                        <div class="rounded-lg bg-surface-container-low py-2"><div class="font-bold text-on-surface">@r.WeekTotal</div><div class="font-label-sm text-label-sm text-on-surface-variant">Haftalık soru</div></div>
+                        <div class="rounded-lg bg-surface-container-low py-2"><div class="font-bold text-on-surface">@(r.LastExamNet.HasValue ? r.LastExamNet.Value.ToString("0.0", tr) : "—")</div><div class="font-label-sm text-label-sm text-on-surface-variant">Son deneme</div></div>
+                        <div class="rounded-lg bg-surface-container-low py-2"><div class="font-bold text-on-surface">@r.PendingHomework</div><div class="font-label-sm text-label-sm text-on-surface-variant">Bekleyen ödev</div></div>
+                    </div>
+                </a>
+            </li>
+        }
+    </ul>
+
+    <div class="mt-5 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <p class="font-body-sm text-body-sm text-on-surface-variant">Toplam <strong>@Model.TotalCount</strong> öğrenci, @firstItem–@lastItem arası gösteriliyor</p>
+        @if (Model.TotalPages > 1)
+        {
+            <nav aria-label="Sayfalama" class="flex items-center gap-1">
+                @if (Model.Page > 1)
+                {
+                    <a asp-action="Students" asp-route-page="@(Model.Page - 1)" asp-route-search="@Model.Search" asp-route-inactiveDays="@Model.InactiveDays" aria-label="Önceki sayfa" class="@pageLink"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_left</span></a>
+                }
+                @for (var p = Math.Max(1, Model.Page - 2); p <= Math.Min(Model.TotalPages, Model.Page + 2); p++)
+                {
+                    <a asp-action="Students" asp-route-page="@p" asp-route-search="@Model.Search" asp-route-inactiveDays="@Model.InactiveDays"
+                       aria-current="@(p == Model.Page ? "page" : null)"
+                       class="@(p == Model.Page ? "min-w-[40px] h-10 px-3 inline-flex items-center justify-center rounded-lg font-label-lg text-label-lg bg-primary text-on-primary" : pageLink)">@p</a>
+                }
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <a asp-action="Students" asp-route-page="@(Model.Page + 1)" asp-route-search="@Model.Search" asp-route-inactiveDays="@Model.InactiveDays" aria-label="Sonraki sayfa" class="@pageLink"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_right</span></a>
+                }
+            </nav>
+        }
+    </div>
+}

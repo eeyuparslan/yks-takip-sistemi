@@ -1,0 +1,73 @@
+@using CoreYKS.Infrastructure
+@using EntityLayer
+@model CoreYKS.Models.ExamListViewModel
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Deneme Yönetimi";
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    var btn = "h-10 px-3 inline-flex items-center justify-center gap-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+}
+
+<div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-5">
+    <div>
+        <h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight">Deneme Yönetimi</h1>
+        <p class="font-body-md text-body-md text-on-surface-variant">Denemeleri tanımla, öğrencilerin katılım durumunu işaretle ve her öğrencinin sonucunu gir.</p>
+    </div>
+    <a asp-action="Create"
+       class="h-11 px-5 bg-primary hover:bg-on-primary-fixed-variant text-on-primary font-label-lg text-label-lg rounded-xl inline-flex items-center justify-center gap-2 shadow-sm transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+        <span>Deneme tanımla</span>
+    </a>
+</div>
+
+@if (!Model.Items.Any())
+{
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm p-10 text-center">
+        <span class="material-symbols-outlined text-[40px] text-outline" aria-hidden="true">quiz</span>
+        <p class="font-headline-sm text-headline-sm text-on-surface mt-2">Henüz deneme tanımlanmamış</p>
+        <a asp-action="Create" class="inline-block mt-3 text-primary font-label-lg text-label-lg hover:underline">İlk denemeyi tanımla</a>
+    </div>
+}
+else
+{
+    <p class="font-body-sm text-body-sm text-on-surface-variant mb-3">Katılım sayıları @Model.ActiveStudentCount aktif öğrenci üzerinden hesaplanır.</p>
+    <ul class="flex flex-col gap-3">
+        @foreach (var e in Model.Items)
+        {
+            <li class="bg-surface-container-lowest rounded-xl shadow-sm p-4 sm:p-5">
+                <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                    <div class="min-w-0">
+                        <a asp-action="Details" asp-route-id="@e.Id" class="font-headline-sm text-headline-sm text-on-surface hover:text-primary">@e.Name</a>
+                        <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-body-sm text-body-sm text-on-surface-variant">
+                            <span class="inline-flex items-center gap-1"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">event</span>@e.Date.ToString("d MMMM yyyy", tr)</span>
+                            <span class="px-2 py-0.5 rounded-full bg-secondary-container/50 text-on-secondary-container font-label-sm text-label-sm">@e.ExamType</span>
+                            <span>@e.SectionCount ders bölümü</span>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1 sm:justify-end">
+                        <a asp-action="Details" asp-route-id="@e.Id" class="@btn text-primary"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">fact_check</span>Katılım</a>
+                        <a asp-action="Edit" asp-route-id="@e.Id" class="@btn"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">edit</span>Düzenle</a>
+                        @if (!e.HasResults)
+                        {
+                            <form asp-action="Delete" asp-route-id="@e.Id" method="post" data-confirm="Deneme silinsin mi? Bu işlem geri alınamaz.">
+                                <button type="submit" class="@btn hover:text-error"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>Sil</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+
+                <div class="mt-3 flex flex-wrap gap-1.5 font-label-sm text-label-sm">
+                    @foreach (var item in new[] { (AttendanceStatus.Attended, e.Attended), (AttendanceStatus.NotAttended, e.NotAttended), (AttendanceStatus.Excused, e.Excused), (AttendanceStatus.Unknown, e.Unknown) })
+                    {
+                        var l = Labels.Attendance(item.Item1);
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full @l.Css"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">@l.Icon</span>@l.Text: @item.Item2</span>
+                    }
+                    @if (e.Missing > 0)
+                    {
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900"><span class="material-symbols-outlined text-[14px]" aria-hidden="true">pending_actions</span>Sonucu eksik: @e.Missing</span>
+                    }
+                </div>
+            </li>
+        }
+    </ul>
+}

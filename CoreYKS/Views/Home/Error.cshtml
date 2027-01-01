@@ -1,0 +1,21 @@
+@model CoreYKS.Models.ErrorViewModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Bir sorun oluştu";
+}
+
+<div class="bg-surface-container-lowest shadow-sm rounded-xl p-6 sm:p-10 w-full text-center">
+    <div class="inline-flex items-center justify-center w-12 h-12 mb-3 rounded-xl bg-error-container/50 text-error">
+        <span class="material-symbols-outlined text-[26px]" aria-hidden="true">error</span>
+    </div>
+    <h1 class="font-headline-md text-headline-md font-bold text-on-surface tracking-tight">Bir sorun oluştu</h1>
+    <p class="font-body-sm text-body-sm text-on-surface-variant mt-1 mb-6">İşlem tamamlanamadı. Lütfen tekrar dene; sorun sürerse yöneticiyle görüş.</p>
+    @if (Model.ShowRequestId)
+    {
+        <p class="font-body-sm text-body-sm text-on-surface-variant mb-6 break-all">Hata kodu: @Model.RequestId</p>
+    }
+    <a asp-controller="Account" asp-action="Login"
+       class="h-12 w-full bg-primary hover:bg-on-primary-fixed-variant text-on-primary font-label-lg text-label-lg rounded-xl flex items-center justify-center gap-2 shadow-sm transition-all">
+        <span>Ana sayfaya dön</span>
+    </a>
+</div>

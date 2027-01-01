@@ -1,0 +1,74 @@
+﻿@model CoreYKS.Models.UserDeleteViewModel
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Kullanıcıyı sil";
+}
+
+<a asp-action="Users" class="inline-flex items-center gap-1 mb-3 min-h-[44px] text-on-surface-variant hover:text-primary font-label-md text-label-md transition-colors">
+    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>Kullanıcılara dön
+</a>
+<h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight mb-5">@ViewData["Title"]</h1>
+
+<div class="max-w-2xl flex flex-col gap-4">
+    <section class="bg-surface-container-lowest rounded-xl shadow-sm p-5 sm:p-6">
+        <div class="font-headline-sm text-headline-sm text-on-surface">@Model.FullName</div>
+        <div class="font-body-sm text-body-sm text-on-surface-variant">@Model.UserName · @Model.RoleText@(Model.IsActive ? "" : " · Pasif")</div>
+    </section>
+
+    @if (Model.Blocker is not null)
+    {
+        <div class="p-4 rounded-xl bg-error-container text-on-error-container flex items-start gap-3" role="alert">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">block</span>
+            <p class="font-body-md text-body-md">@Model.Blocker</p>
+        </div>
+    }
+    else
+    {
+        <div class="p-4 rounded-xl bg-amber-50 text-amber-900 border border-amber-200 flex items-start gap-3" role="alert">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">warning</span>
+            <div class="font-body-md text-body-md">
+                <p class="font-label-lg text-label-lg">Bu işlem geri alınamaz.</p>
+                <p class="mt-1">Kullanıcı ve aşağıdaki kayıtları kalıcı olarak silinir. Yalnızca girişini kapatmak istiyorsan <span class="font-semibold">pasife al</span>; verileri korunur ve istediğin zaman tekrar aktifleştirebilirsin.</p>
+            </div>
+        </div>
+
+        <section class="bg-surface-container-lowest rounded-xl shadow-sm" aria-label="Silinecek kayıtlar">
+            <h2 class="px-5 pt-4 pb-2 font-label-lg text-label-lg text-on-surface">Silinecek kayıtlar</h2>
+            @if (!Model.Counts.Any())
+            {
+                <p class="px-5 pb-4 font-body-md text-body-md text-on-surface-variant">Bu kullanıcıya bağlı başka kayıt yok.</p>
+            }
+            else
+            {
+                <ul class="divide-y divide-surface-container">
+                    @foreach (var r in Model.Counts)
+                    {
+                        <li class="px-5 py-3 flex items-center justify-between gap-3 font-body-md text-body-md">
+                            <span class="text-on-surface">@r.Label</span>
+                            <span class="font-label-lg text-label-lg text-on-surface shrink-0">@r.Count</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+
+        <div class="flex flex-col-reverse sm:flex-row gap-3">
+            <a asp-action="Users" class="h-12 px-6 inline-flex items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container font-label-lg text-label-lg transition-colors">Vazgeç</a>
+
+            @if (Model.IsActive)
+            {
+                <form asp-action="ToggleActive" asp-route-id="@Model.Id" method="post" data-confirm="Kullanıcı pasife alınsın mı? Giriş yapamaz.">
+                    <button type="submit" class="h-12 px-6 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-secondary-container/50 hover:bg-secondary-container text-on-secondary-container font-label-lg text-label-lg transition-colors">
+                        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">block</span>Bunun yerine pasife al
+                    </button>
+                </form>
+            }
+
+            <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="sm:flex-1" data-confirm="@Model.FullName kalıcı olarak silinecek. Bu işlem geri alınamaz. Devam edilsin mi?">
+                <button type="submit" class="h-12 px-8 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-error-container hover:bg-error-container/60 text-on-error-container font-label-lg text-label-lg transition-colors">
+                    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete_forever</span>Kalıcı olarak sil
+                </button>
+            </form>
+        </div>
+    }
+</div>

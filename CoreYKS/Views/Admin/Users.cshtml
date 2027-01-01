@@ -1,0 +1,233 @@
+@model CoreYKS.Models.UserListViewModel
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Kullanıcılar";
+
+    var filtered = !string.IsNullOrWhiteSpace(Model.Search) || !string.IsNullOrWhiteSpace(Model.Role) || !string.IsNullOrWhiteSpace(Model.Status);
+    var firstItem = Model.TotalCount == 0 ? 0 : (Model.Page - 1) * Model.PageSize + 1;
+    var lastItem = Math.Min(Model.Page * Model.PageSize, Model.TotalCount);
+    var fieldClass = "w-full h-11 px-3 bg-surface-container-low focus:bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-xl outline-none transition-all focus:shadow-[0_0_0_3px_rgba(0,92,85,0.18)]";
+    var pageLink = "min-w-[40px] h-10 px-3 inline-flex items-center justify-center rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:bg-surface-container transition-colors";
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+
+    var stats = new (string Label, string Icon, int Count)[]
+    {
+        ("Toplam kayıt", "groups", Model.AllUsersCount),
+        ("Öğrenci", "school", Model.StudentCount),
+        ("Öğretmen", "badge", Model.TeacherCount),
+        ("Yönetici", "admin_panel_settings", Model.AdminCount),
+    };
+}
+
+@if (TempData["TempUser"] is string tempUser && TempData["TempPass"] is string tempPass)
+{
+    <div class="mb-5 p-4 rounded-xl bg-amber-50 text-amber-900 border border-amber-200" role="status">
+        <div class="flex items-start gap-3">
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">key</span>
+            <div class="flex-1 min-w-0">
+                <p class="font-label-lg text-label-lg">Geçici şifre oluşturuldu</p>
+                <p class="font-body-sm text-body-sm mb-2">Bu şifre bir daha gösterilmeyecek. Şimdi kopyalayıp kullanıcıya ilet; ilk girişte değiştirmek zorunda kalacak.</p>
+                <div class="font-body-md text-body-md">Kullanıcı adı: <code id="tempUser" class="font-semibold">@tempUser</code></div>
+                <div class="font-body-md text-body-md">Geçici şifre: <code id="tempPass" class="text-lg font-bold tracking-wide">@tempPass</code></div>
+            </div>
+            <button type="button" id="copyCred"
+                    class="h-10 px-3 inline-flex items-center gap-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 font-label-md text-label-md transition-colors shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">content_copy</span>
+                <span id="copyLabel">Kopyala</span>
+            </button>
+        </div>
+    </div>
+}
+
+<div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-5">
+    <div>
+        <h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight">Kullanıcı Yönetimi</h1>
+        <p class="font-body-md text-body-md text-on-surface-variant">Öğrenci, öğretmen ve yönetici hesapları.</p>
+    </div>
+    <a asp-action="Create"
+       class="h-11 px-5 bg-primary hover:bg-on-primary-fixed-variant text-on-primary font-label-lg text-label-lg rounded-xl inline-flex items-center justify-center gap-2 shadow-sm transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person_add</span>
+        <span>Yeni kullanıcı ekle</span>
+    </a>
+</div>
+
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+    @foreach (var s in stats)
+    {
+        <div class="bg-surface-container-lowest rounded-xl shadow-sm p-4">
+            <div class="flex items-center justify-between mb-2">
+                <span class="font-label-md text-label-md text-on-surface-variant">@s.Label</span>
+                <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">@s.Icon</span>
+            </div>
+            <div class="text-[26px] leading-none font-bold text-on-surface">@s.Count</div>
+        </div>
+    }
+</div>
+
+<form method="get" asp-action="Users" class="bg-surface-container-lowest rounded-xl shadow-sm p-4 mb-5 grid grid-cols-1 md:grid-cols-12 gap-3">
+    <div class="md:col-span-5 relative flex items-center">
+        <span class="material-symbols-outlined absolute left-3 text-outline text-[20px] pointer-events-none" aria-hidden="true">search</span>
+        <input type="search" name="search" value="@Model.Search" aria-label="Ara" placeholder="Ad, kullanıcı adı veya e-posta ara" class="@fieldClass pl-10" />
+    </div>
+    <div class="md:col-span-3">
+        <select name="role" aria-label="Rol" class="@fieldClass">
+            <option value="">Tüm roller</option>
+            @foreach (var o in Model.RoleOptions)
+            {
+                <option value="@o.Key" selected="@(Model.Role == o.Key)">@o.Value</option>
+            }
+        </select>
+    </div>
+    <div class="md:col-span-2">
+        <select name="status" aria-label="Durum" class="@fieldClass">
+            <option value="">Tüm durumlar</option>
+            <option value="active" selected="@(Model.Status == "active")">Aktif</option>
+            <option value="passive" selected="@(Model.Status == "passive")">Pasif</option>
+        </select>
+    </div>
+    <div class="md:col-span-2 flex gap-2">
+        <button type="submit" class="flex-1 h-11 px-4 bg-secondary-container/50 hover:bg-secondary-container text-on-secondary-container font-label-lg text-label-lg rounded-xl transition-colors">Filtrele</button>
+        @if (filtered)
+        {
+            <a asp-action="Users" aria-label="Filtreleri temizle" title="Filtreleri temizle"
+               class="w-11 h-11 inline-flex items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container transition-colors">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">filter_alt_off</span>
+            </a>
+        }
+    </div>
+</form>
+
+@if (!Model.Items.Any())
+{
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm p-10 text-center">
+        <span class="material-symbols-outlined text-[40px] text-outline" aria-hidden="true">person_search</span>
+        <p class="font-headline-sm text-headline-sm text-on-surface mt-2">Kullanıcı bulunamadı</p>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">@(filtered ? "Filtrelere uyan kayıt yok." : "Henüz kullanıcı eklenmemiş.")</p>
+        @if (filtered)
+        {
+            <a asp-action="Users" class="inline-block mt-4 text-primary font-label-lg text-label-lg hover:underline">Filtreleri temizle</a>
+        }
+    </div>
+}
+else
+{
+    @* Masaüstü / tablet: tablo *@
+    <div class="hidden md:block bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+        <table class="w-full text-left">
+            <thead class="bg-surface-container-low">
+                <tr class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wide">
+                    <th scope="col" class="px-4 py-3">Kullanıcı</th>
+                    <th scope="col" class="px-4 py-3">Rol</th>
+                    <th scope="col" class="px-4 py-3">Durum</th>
+                    <th scope="col" class="px-4 py-3 text-right">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-surface-container">
+                @foreach (var u in Model.Items)
+                {
+                    <tr class="hover:bg-surface-container-low/60 transition-colors">
+                        <td class="px-4 py-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center font-label-lg text-label-lg shrink-0" aria-hidden="true">@(u.FullName.Length > 0 ? u.FullName.Substring(0, 1).ToUpper(tr) : "?")</div>
+                                <div class="min-w-0">
+                                    <div class="font-label-lg text-label-lg text-on-surface truncate">@u.FullName</div>
+                                    <div class="font-body-sm text-body-sm text-on-surface-variant truncate">@u.UserName@(string.IsNullOrEmpty(u.Email) || u.Email == u.UserName ? "" : " · " + u.Email)</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3">
+                            <div class="flex flex-wrap gap-1.5">
+                                @foreach (var r in u.Roles)
+                                {
+                                    <span class="px-2.5 py-1 rounded-full bg-secondary-container/50 text-on-secondary-container font-label-md text-label-md">@r</span>
+                                }
+                            </div>
+                        </td>
+                        <td class="px-4 py-3">
+                            @if (u.IsActive)
+                            {
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-green-100 text-green-800 font-label-md text-label-md"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">check_circle</span>Aktif</span>
+                            }
+                            else
+                            {
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-md text-label-md"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">block</span>Pasif</span>
+                            }
+                        </td>
+                        <td class="px-4 py-3"><partial name="_UserActions" model="u" /></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @* Telefon: kart görünümü *@
+    <div class="md:hidden flex flex-col gap-3">
+        @foreach (var u in Model.Items)
+        {
+            <div class="bg-surface-container-lowest rounded-xl shadow-sm p-4">
+                <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-full bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center font-label-lg text-label-lg shrink-0" aria-hidden="true">@(u.FullName.Length > 0 ? u.FullName.Substring(0, 1).ToUpper(tr) : "?")</div>
+                    <div class="min-w-0 flex-1">
+                        <div class="font-label-lg text-label-lg text-on-surface">@u.FullName</div>
+                        <div class="font-body-sm text-body-sm text-on-surface-variant break-all">@u.UserName@(string.IsNullOrEmpty(u.Email) || u.Email == u.UserName ? "" : " · " + u.Email)</div>
+                    </div>
+                    @if (u.IsActive)
+                    {
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-green-100 text-green-800 font-label-md text-label-md shrink-0"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">check_circle</span>Aktif</span>
+                    }
+                    else
+                    {
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-md text-label-md shrink-0"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">block</span>Pasif</span>
+                    }
+                </div>
+                <div class="flex flex-wrap gap-1.5 mt-3">
+                    @foreach (var r in u.Roles)
+                    {
+                        <span class="px-2.5 py-1 rounded-full bg-secondary-container/50 text-on-secondary-container font-label-md text-label-md">@r</span>
+                    }
+                </div>
+                <div class="mt-3 pt-3 border-t border-surface-container"><partial name="_UserActions" model="u" /></div>
+            </div>
+        }
+    </div>
+
+    <div class="mt-5 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <p class="font-body-sm text-body-sm text-on-surface-variant">Toplam <strong>@Model.TotalCount</strong> kayıt, @firstItem–@lastItem arası gösteriliyor</p>
+        @if (Model.TotalPages > 1)
+        {
+            <nav aria-label="Sayfalama" class="flex items-center gap-1">
+                @if (Model.Page > 1)
+                {
+                    <a asp-action="Users" asp-route-page="@(Model.Page - 1)" asp-route-search="@Model.Search" asp-route-role="@Model.Role" asp-route-status="@Model.Status"
+                       aria-label="Önceki sayfa" class="@pageLink"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_left</span></a>
+                }
+                @for (var p = Math.Max(1, Model.Page - 2); p <= Math.Min(Model.TotalPages, Model.Page + 2); p++)
+                {
+                    <a asp-action="Users" asp-route-page="@p" asp-route-search="@Model.Search" asp-route-role="@Model.Role" asp-route-status="@Model.Status"
+                       aria-current="@(p == Model.Page ? "page" : null)"
+                       class="@(p == Model.Page ? "min-w-[40px] h-10 px-3 inline-flex items-center justify-center rounded-lg font-label-lg text-label-lg bg-primary text-on-primary" : pageLink)">@p</a>
+                }
+                @if (Model.Page < Model.TotalPages)
+                {
+                    <a asp-action="Users" asp-route-page="@(Model.Page + 1)" asp-route-search="@Model.Search" asp-route-role="@Model.Role" asp-route-status="@Model.Status"
+                       aria-label="Sonraki sayfa" class="@pageLink"><span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_right</span></a>
+                }
+            </nav>
+        }
+    </div>
+}
+
+@section Scripts {
+    <script nonce="@Context.Items["CspNonce"]">
+        var copyBtn = document.getElementById('copyCred');
+        if (copyBtn) {
+            copyBtn.addEventListener('click', function () {
+                var text = 'Kullanıcı adı: ' + document.getElementById('tempUser').textContent +
+                           '\nGeçici şifre: ' + document.getElementById('tempPass').textContent;
+                var label = document.getElementById('copyLabel');
+                navigator.clipboard.writeText(text).then(function () { label.textContent = 'Kopyalandı'; },
+                                                         function () { label.textContent = 'Kopyalanamadı'; });
+            });
+        }
+    </script>
+}

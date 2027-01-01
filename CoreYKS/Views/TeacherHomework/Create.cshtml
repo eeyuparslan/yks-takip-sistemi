@@ -1,0 +1,195 @@
+@model CoreYKS.Models.HomeworkFormViewModel
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Ödev ver";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var fieldClass = "w-full h-12 px-4 bg-surface-container-low focus:bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-xl outline-none transition-all focus:shadow-[0_0_0_3px_rgba(0,92,85,0.18)]";
+    var labelClass = "font-label-md text-label-md text-on-surface-variant font-medium";
+}
+
+<h1 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight mb-1">Ödev ver</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mb-5">Ödevi tanımla ve atanacak öğrencileri seç.</p>
+
+@if (!Model.Students.Any())
+{
+    <div class="bg-surface-container-lowest rounded-xl shadow-sm p-8 text-center max-w-2xl">
+        <span class="material-symbols-outlined text-[40px] text-outline" aria-hidden="true">groups</span>
+        <p class="font-headline-sm text-headline-sm text-on-surface mt-2">Ödev verebileceğin aktif öğrenci yok</p>
+        <p class="font-body-md text-body-md text-on-surface-variant mt-1">Öğrenci eşleştirmesi için yöneticiyle görüş.</p>
+    </div>
+}
+else
+{
+    <div class="max-w-2xl">
+        <partial name="_AuthErrors" />
+
+        @if (Model.Templates.Any())
+        {
+            <section aria-labelledby="tplTitle" class="bg-surface-container-lowest rounded-xl shadow-sm p-4 sm:p-5 mb-5">
+                <h2 id="tplTitle" class="font-headline-sm text-headline-sm text-on-surface mb-2">Şablondan başla</h2>
+                <ul class="flex flex-col divide-y divide-surface-container">
+                    @foreach (var t in Model.Templates)
+                    {
+                        <li class="flex items-center justify-between gap-3 py-1">
+                            <a asp-action="Create" asp-route-templateId="@t.Id" class="min-h-[44px] flex-1 min-w-0 inline-flex items-center gap-2 text-primary font-label-lg text-label-lg hover:underline truncate">
+                                <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">content_copy</span><span class="truncate">@t.Title</span>
+                            </a>
+                            <form asp-action="DeleteTemplate" asp-route-id="@t.Id" method="post" data-confirm="Şablon silinsin mi? Verilmiş ödevler etkilenmez.">
+                                <button type="submit" aria-label="Şablonu sil: @t.Title" class="w-11 h-11 inline-flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container hover:text-error transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                                    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">delete</span>
+                                </button>
+                            </form>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+
+        <form asp-action="Create" method="post" enctype="multipart/form-data" class="bg-surface-container-lowest rounded-xl shadow-sm p-5 sm:p-6 flex flex-col gap-5">
+            <div class="flex flex-col gap-1.5">
+                <label for="Title" class="@labelClass">Başlık</label>
+                <input asp-for="Title" maxlength="150" required autocomplete="off" placeholder="Örn. Üslü sayılar - Test 3" class="@fieldClass" />
+            </div>
+
+            @* Önce ders seçilir, konu listesi yalnızca o dersin konularıyla dolar *@
+            <div class="flex flex-col gap-1.5">
+                <label for="CourseSelect" class="@labelClass">Ders</label>
+                <select id="CourseSelect" class="@fieldClass">
+                    <option value="">Ders seçme</option>
+                    @foreach (var block in CourseGrouping.Group(Model.TopicGroups.Select((g, i) => (G: g, Index: i)).ToList(), x => x.G.ExamType, x => x.G.GroupName, x => x.G.Label))
+                    {
+                        <optgroup label="@block.Label">
+                            @foreach (var x in block.Items)
+                            {
+                                <option value="@x.Index">@x.G.ShortLabel</option>
+                            }
+                        </optgroup>
+                    }
+                </select>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <label for="TopicId" class="@labelClass">Konu</label>
+                <select name="TopicId" id="TopicId" class="@fieldClass">
+                    <option value="">Konu seçme</option>
+                    @for (var gi = 0; gi < Model.TopicGroups.Count; gi++)
+                    {
+                        foreach (var t in Model.TopicGroups[gi].Topics)
+                        {
+                            <option value="@t.Id" data-course="@gi" selected="@(Model.TopicId == t.Id)">@t.Name</option>
+                        }
+                    }
+                </select>
+                <p class="font-body-sm text-body-sm text-on-surface-variant">Konu seçersen onayladığın ödev, öğrencinin soru istatistiğine ve konu takibine işlenir.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div class="flex flex-col gap-1.5">
+                    <label for="QuestionCount" class="@labelClass">Soru sayısı</label>
+                    <input asp-for="QuestionCount" type="number" inputmode="numeric" min="1" max="1000" autocomplete="off" class="@fieldClass" />
+                </div>
+                <div class="flex flex-col gap-1.5">
+                    <label for="DueDate" class="@labelClass">Teslim tarihi ve saati</label>
+                    <input type="datetime-local" name="DueDate" id="DueDate" required
+                           value="@(Model.DueDate?.ToString("yyyy-MM-ddTHH:mm", inv))" class="@fieldClass" />
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div class="flex flex-col gap-1.5">
+                    <label for="Source" class="@labelClass">Kaynak (kitap / test)</label>
+                    <input asp-for="Source" maxlength="200" autocomplete="off" class="@fieldClass" />
+                </div>
+                <div class="flex flex-col gap-1.5">
+                    <label for="PageInfo" class="@labelClass">Sayfa / test no</label>
+                    <input asp-for="PageInfo" maxlength="100" autocomplete="off" placeholder="Örn. s. 45-48" class="@fieldClass" />
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <label for="Description" class="@labelClass">Açıklama</label>
+                <textarea asp-for="Description" rows="3" maxlength="2000" class="w-full px-4 py-3 bg-surface-container-low focus:bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-xl outline-none focus:shadow-[0_0_0_3px_rgba(0,92,85,0.18)]"></textarea>
+            </div>
+
+            <fieldset class="flex flex-col gap-2">
+                <legend class="@labelClass mb-1">Öğrenciler</legend>
+                <label class="min-h-[48px] px-4 flex items-center gap-3 rounded-xl bg-surface-container-low cursor-pointer font-label-lg text-label-lg text-on-surface">
+                    <input type="checkbox" id="selectAll" class="w-5 h-5 accent-primary" />
+                    <span>Tümünü seç</span>
+                </label>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    @foreach (var s in Model.Students)
+                    {
+                        <label class="min-h-[48px] px-4 flex items-center gap-3 rounded-xl bg-surface-container-low cursor-pointer has-[:checked]:bg-secondary-container/40 has-[:checked]:ring-2 has-[:checked]:ring-primary font-body-md text-body-md text-on-surface">
+                            <input type="checkbox" name="StudentIds" value="@s.Id" class="student-check w-5 h-5 accent-primary" checked="@(Model.StudentIds.Contains(s.Id))" />
+                            <span class="truncate">@s.FullName</span>
+                        </label>
+                    }
+                </div>
+            </fieldset>
+
+            <div class="flex flex-col gap-1.5">
+                <label for="Attachment" class="@labelClass">Ek dosya (isteğe bağlı: PDF, PNG, JPG · en fazla 5 MB)</label>
+                <input type="file" id="Attachment" name="Attachment" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+                       class="w-full px-3 py-3 bg-surface-container-low text-on-surface font-body-md text-body-md rounded-xl" />
+            </div>
+
+            <label class="min-h-[48px] px-4 flex items-center gap-3 rounded-xl bg-surface-container-low cursor-pointer font-body-md text-body-md text-on-surface">
+                <input type="checkbox" name="SaveAsTemplate" value="true" class="w-5 h-5 accent-primary" checked="@Model.SaveAsTemplate" />
+                <span>Bu ödevi şablon olarak da kaydet</span>
+            </label>
+
+            <div class="flex flex-col-reverse sm:flex-row gap-3">
+                <a asp-action="Index" class="h-14 px-6 inline-flex items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container font-label-lg text-label-lg transition-colors">Vazgeç</a>
+                <button type="submit" class="h-14 px-8 sm:flex-1 bg-primary hover:bg-on-primary-fixed-variant text-on-primary font-label-lg text-label-lg rounded-xl inline-flex items-center justify-center gap-2 shadow-sm transition-colors">
+                    <span class="material-symbols-outlined text-[22px]" aria-hidden="true">check</span><span>Ödevi ata</span>
+                </button>
+            </div>
+        </form>
+    </div>
+}
+
+@section Scripts {
+    <script nonce="@Context.Items["CspNonce"]">
+        // Ders → konu: konu listesi seçilen dersin konularıyla sınırlanır
+        (function () {
+            var course = document.getElementById('CourseSelect');
+            var topic = document.getElementById('TopicId');
+            if (!course || !topic) return;
+            var all = Array.prototype.map.call(topic.querySelectorAll('option[data-course]'), function (o) {
+                return { v: o.value, t: o.textContent, c: o.getAttribute('data-course'), s: o.selected };
+            });
+            function fill(selected) {
+                topic.innerHTML = '';
+                var ph = document.createElement('option');
+                ph.value = '';
+                ph.textContent = course.value === '' ? 'Önce ders seç (konu seçmeden de devam edebilirsin)' : 'Konu seçme';
+                topic.appendChild(ph);
+                if (course.value !== '') {
+                    all.filter(function (x) { return x.c === course.value; }).forEach(function (x) {
+                        var o = document.createElement('option');
+                        o.value = x.v; o.textContent = x.t;
+                        if (selected && selected === x.v) o.selected = true;
+                        topic.appendChild(o);
+                    });
+                }
+                topic.disabled = course.value === '';
+            }
+            var pre = all.filter(function (x) { return x.s; })[0];
+            if (pre) course.value = pre.c;
+            fill(pre ? pre.v : null);
+            course.addEventListener('change', function () { fill(null); });
+        })();
+    </script>
+    <script nonce="@Context.Items["CspNonce"]">
+        (function () {
+            var all = document.getElementById('selectAll');
+            if (!all) return;
+            var boxes = Array.prototype.slice.call(document.querySelectorAll('.student-check'));
+            function sync() { all.checked = boxes.length > 0 && boxes.every(function (b) { return b.checked; }); }
+            all.addEventListener('change', function () { boxes.forEach(function (b) { b.checked = all.checked; }); });
+            boxes.forEach(function (b) { b.addEventListener('change', sync); });
+            sync();
+        })();
+    </script>
+}
