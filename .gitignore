@@ -400,4 +400,8 @@ FodyWeavers.xsd
 # JetBrains Rider
 *.sln.iml
 
+**/appsettings.Production.json
+**/*.pubxml
+**/*.publishsettings
+
 **/App_Data/uploads/
